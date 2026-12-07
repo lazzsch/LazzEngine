@@ -1,0 +1,7 @@
+id: voxynpc
+name: voxynpc
+main: net.lazz.modules.voxynpc.VoxynpcModule
+package: net.lazz.modules.voxynpc
+version: ${projectVersion}
+pluginDepends:
+  - PacketEvents

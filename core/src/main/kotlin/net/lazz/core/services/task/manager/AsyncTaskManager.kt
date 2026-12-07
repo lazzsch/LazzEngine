@@ -1,94 +1,141 @@
 package net.lazz.core.services.task.manager
 
+import net.lazz.core.services.task.TaskService
 import net.lazz.core.services.task.model.Task
 import net.lazz.core.services.task.monitor.TaskProfiler
+import net.lazz.core.services.task.monitor.TaskRuntimeType
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 class AsyncTaskManager(
+    private val taskService: TaskService,
     private val profiler: TaskProfiler,
-    private val isLogging: () -> Boolean,
-    threads: Int = Runtime.getRuntime().availableProcessors() * 2
+    threads: Int = maxOf(2, minOf(4, Runtime.getRuntime().availableProcessors() / 2))
 ) {
 
     private val executor = Executors.newScheduledThreadPool(threads)
     private val tasks = ConcurrentHashMap<String, Task>()
 
-    fun run(name: String, task: () -> Unit) {
+    fun run(name: String, profile: Boolean, task: () -> Unit) {
         cancel(name)
 
-        val t = Task(name, task)
+        val managedTask = Task(name, task)
 
         val future = executor.schedule({
-            safeRun(t)
+            val result = safeRun(managedTask, profile)
+
+            if (result.success && managedTask.isRunning()) {
+                taskService.recordTaskFinished(name, TaskRuntimeType.ASYNC, result.durationMs)
+            }
+
+            if (!result.success) {
+                taskService.recordTaskFailed(name, TaskRuntimeType.ASYNC, result.durationMs, result.failureReason)
+            }
+
+            managedTask.markFinished()
             tasks.remove(name)
         }, 0, TimeUnit.MILLISECONDS)
 
-        t.setFuture(future)
-        tasks[name] = t
+        managedTask.setFuture(future)
+        tasks[name] = managedTask
+        taskService.recordTaskActive(name, TaskRuntimeType.ASYNC)
     }
 
-    fun runLater(name: String, delayMs: Long, task: () -> Unit) {
+    fun runLater(name: String, delayMs: Long, profile: Boolean, task: () -> Unit) {
         cancel(name)
 
-        val t = Task(name, task)
+        val managedTask = Task(name, task)
 
         val future = executor.schedule({
-            safeRun(t)
+            val result = safeRun(managedTask, profile)
+
+            if (result.success && managedTask.isRunning()) {
+                taskService.recordTaskFinished(name, TaskRuntimeType.ASYNC, result.durationMs)
+            }
+
+            if (!result.success) {
+                taskService.recordTaskFailed(name, TaskRuntimeType.ASYNC, result.durationMs, result.failureReason)
+            }
+
+            managedTask.markFinished()
             tasks.remove(name)
         }, delayMs, TimeUnit.MILLISECONDS)
 
-        t.setFuture(future)
-        tasks[name] = t
+        managedTask.setFuture(future)
+        tasks[name] = managedTask
+        taskService.recordTaskActive(name, TaskRuntimeType.ASYNC)
     }
 
-    fun runTimer(name: String, delayMs: Long, periodMs: Long, task: () -> Unit) {
+    fun runTimer(name: String, delayMs: Long, periodMs: Long, profile: Boolean, task: () -> Unit) {
         cancel(name)
 
-        val t = Task(name, task)
+        val managedTask = Task(name, task)
 
         val future = executor.scheduleAtFixedRate({
-            safeRun(t)
+            val result = safeRun(managedTask, profile)
+
+            if (!result.success) {
+                taskService.recordTaskFailed(managedTask.name, TaskRuntimeType.ASYNC, result.durationMs, result.failureReason)
+            }
         }, delayMs, periodMs, TimeUnit.MILLISECONDS)
 
-        t.setFuture(future)
-        tasks[name] = t
+        managedTask.setFuture(future)
+        tasks[name] = managedTask
+        taskService.recordTaskActive(name, TaskRuntimeType.ASYNC)
     }
 
-    private fun safeRun(task: Task) {
+    private data class ExecutionResult(
+        val durationMs: Long,
+        val success: Boolean,
+        val failureReason: String = ""
+    )
+
+    private fun safeRun(task: Task, profile: Boolean): ExecutionResult {
         val start = System.nanoTime()
+        var failure: Exception? = null
 
         try {
             task.run()
         } catch (e: Exception) {
-            println("§c[Task ERROR] ${task.name}")
+            failure = e
+            taskService.logger.error("[Task ERROR] ${task.name}")
             e.printStackTrace()
         }
 
         val duration = System.nanoTime() - start
         val ms = duration / 1_000_000
 
-        profiler.record(task.name, duration)
-
-        // 🔥 LOG REAL
-        if (isLogging()) {
-            println("§7[Task] ${task.name} executou em ${ms}ms")
+        if (profile) {
+            profiler.record(task.name, duration)
         }
 
-        // 🔥 LAG DETECT
+        taskService.logger.debug("[Task] ${task.name} executed in ${ms}ms")
+
         if (ms > 50) {
-            println("§c[LAG] Task ${task.name} demorou ${ms}ms")
+            taskService.logger.debug("[LAG] Task ${task.name} took ${ms}ms")
         }
+
+        return ExecutionResult(
+            durationMs = ms,
+            success = failure == null,
+            failureReason = failure?.let { taskService.describeThrowable(it) }.orEmpty()
+        )
     }
 
     fun cancel(name: String) {
-        tasks.remove(name)?.cancel()
+        tasks.remove(name)?.let {
+            it.cancel()
+            taskService.recordTaskCancelled(name, TaskRuntimeType.ASYNC)
+        }
     }
 
     fun cancelAll() {
-        tasks.values.forEach { it.cancel() }
+        tasks.entries.toList().forEach { (name, task) ->
+            task.cancel()
+            taskService.recordTaskCancelled(name, TaskRuntimeType.ASYNC, "bulk_cancel")
+        }
         tasks.clear()
     }
 

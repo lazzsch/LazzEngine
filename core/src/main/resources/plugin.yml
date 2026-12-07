@@ -1,10 +1,77 @@
 name: LazzEngine
-version: ${version}
+version: ${projectVersion}
 main: net.lazz.core.Core
 api-version: ${apiVersion}
+author: Lazz
+
+softdepend:
+  - Vault
+  - ShopGUIPlus
+  - AdvancedEnchantments
+  - RoseStacker
+  - PacketEvents
 
 commands:
   lm:
-    description: Gerenciar módulos
+    description: Gerenciar modulos
     usage: /lm
-    permission: module.admin
+    permission: lazzengine.modules
+  lazz:
+    description: LazzEngine V2 module runtime
+    usage: /lazz modules <list|info|load|unload|reload|update|rollback|dependencies|diagnose|reload-plan|health>
+    permission: lazzengine.modules
+    aliases:
+      - lazzengine
+  vrestart:
+    description: Gerenciar reinicios automaticos
+    usage: /vrestart <start|now|reload>
+    permission: lazzengine.restart
+
+permissions:
+  module.all:
+    description: Permite acessar todos os menus e acoes de modulos
+    default: op
+    children:
+      lazzengine.modules: true
+      module.load: true
+      module.unload: true
+      module.services: true
+      module.enable: true
+      module.disable: true
+      module.reload: true
+      module.update: true
+      module.rollback: true
+      module.info: true
+  lazzengine.modules:
+    description: Permite abrir e gerenciar o menu de modulos do core
+    default: op
+  lazzengine.restart:
+    description: Permite controlar os reinicios automaticos do core
+    default: op
+  module.load:
+    description: Permite carregar novos modulos pelo menu e comando
+    default: op
+  module.services:
+    description: Permite abrir o menu de configuracao de servicos
+    default: op
+  module.enable:
+    description: Permite ativar modulos
+    default: op
+  module.disable:
+    description: Permite desativar modulos
+    default: op
+  module.reload:
+    description: Permite recarregar modulos
+    default: op
+  module.unload:
+    description: Permite descarregar modulos
+    default: op
+  module.update:
+    description: Permite atualizar modulos com hot reload
+    default: op
+  module.rollback:
+    description: Permite reverter a ultima atualizacao de um modulo
+    default: op
+  module.info:
+    description: Permite ver informacoes detalhadas dos modulos
+    default: op

@@ -1,117 +1,266 @@
 package net.lazz.core
 
+import dev.jorel.commandapi.CommandAPI
+import dev.jorel.commandapi.CommandAPIPaperConfig
+import com.github.retrooper.packetevents.PacketEvents
+import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder
+import net.lazz.api.LazzEngine
+import net.lazz.api.ModuleManager
+import net.lazz.core.api.ApiServiceRegistry
 import net.lazz.core.registry.ServiceRegistry
 import net.lazz.core.container.ServiceContainer
 import net.lazz.core.scanner.ServiceScanner
+import net.lazz.core.services.file.FileObject
+import net.lazz.core.services.file.FileService
+import net.lazz.core.services.log.LogService
+import net.lazz.core.services.module.ModuleService as ModuleManagerService
+import net.lazz.core.services.user.UserService
+import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.event.HandlerList
+import org.bukkit.event.Listener
 import org.bukkit.plugin.java.JavaPlugin
 import java.io.File
 
 enum class CoreState {
-    STARTING,
-    RUNNING,
-    STOPPING,
-    STOPPED
+    STARTING, RUNNING, STOPPING, STOPPED
 }
 
-class Core : JavaPlugin() {
+class Core : JavaPlugin(), LazzEngine {
 
-    @Volatile
-    var state = CoreState.STARTING
+    @Volatile var state = CoreState.STARTING
         private set
 
-    lateinit var services: ServiceRegistry
-        private set
-
-    lateinit var container: ServiceContainer
-        private set
-
+    lateinit var services: ServiceRegistry private set
+    lateinit var container: ServiceContainer private set
     private lateinit var scanner: ServiceScanner
+
+    lateinit var fileService: FileService private set
+    lateinit var logService: LogService private set
+
+    private lateinit var config: FileObject<YamlConfiguration>
+    private val modulePrefix = "[Core]"
+    private var debugLogs = false
+    @Volatile
+    private var packetEventsReady = false
+
+    // ================= PUBLIC API =================
+
+    override val plugin: JavaPlugin
+        get() = this
+
+    override val dataDirectory: File
+        get() = super.getDataFolder()
+
+    override fun <T : Any> serviceOrNull(type: kotlin.reflect.KClass<T>): T? {
+        return services.getOrNull(type)
+    }
+
+    override fun <T : Any> requireService(type: kotlin.reflect.KClass<T>): T {
+        return services.get(type)
+    }
+
+    override fun modules(): ModuleManager {
+        return services.get<ModuleManager>()
+    }
+
+    // ================= LOG =================
+
+    fun logCore(msg: String, prefix: String = modulePrefix) {
+        logger.info("$prefix $msg")
+    }
+
+    fun error(msg: String, prefix: String = modulePrefix) {
+        logger.severe("$prefix $msg")
+    }
+
+    fun debug(msg: String) {
+        if (debugLogs) logger.info("[DEBUG] $msg")
+    }
 
     // ================= CONFIG =================
 
-    private fun setupConfig() {
-
-        if (!dataFolder.exists()) {
-            dataFolder.mkdirs()
-        }
-
-        val configFile = File(dataFolder, "config.yml")
-
-        if (!configFile.exists()) {
-            saveResource("config.yml", false)
-            logger.info("config.yml criado automaticamente")
-        }
-
-        reloadConfig()
+    private fun loadDebugSettings() {
+        debugLogs = config.yaml().getBoolean("core-debug", false)
     }
 
-    // ================= LIFECYCLE =================
+    private fun loadLogSettings() {
+        logService.load()
+    }
+
+    fun isDebug(): Boolean = debugLogs
+
+    fun setDebug(enabled: Boolean) {
+        debugLogs = enabled
+        getCoreConfig().set("core-debug", enabled)
+        saveConfig()
+    }
+
+    fun toggleDebug(): Boolean {
+        val enabled = !debugLogs
+        setDebug(enabled)
+        return enabled
+    }
+
+    fun getCoreConfig(): YamlConfiguration = config.yaml()
+
+    override fun saveConfig() {
+        if (isEnabled && state == CoreState.RUNNING) {
+            config.saveAsync()
+        } else {
+            config.save()
+        }
+    }
+
+    fun isConfigReady(): Boolean = ::config.isInitialized
+
+    fun hasPacketEvents(): Boolean = packetEventsReady
+
+    // ================= LOAD =================
 
     override fun onLoad() {
-
-        setupConfig()
-
-        services = ServiceRegistry()
+        services = ServiceRegistry
         container = ServiceContainer(services)
 
         services.register(Core::class, this)
         services.register(JavaPlugin::class, this)
         services.register(ServiceRegistry::class, services)
         services.register(ServiceContainer::class, container)
+        ApiServiceRegistry.registerEngine(this)
 
-        scanner = ServiceScanner(
-            plugin = this,
-            registry = services,
-            container = container
+        bootstrapFileService()
+
+        config = fileService.getYaml("config.yml")
+        config.ensureDefaults()
+
+        bootstrapLogService()
+
+        fileService.of("messages").init("pt_br.json", "en_us.json")
+
+        loadDebugSettings()
+        loadLogSettings()
+
+        CommandAPI.onLoad(
+            CommandAPIPaperConfig(this)
+                .verboseOutput(isDebug())
+                .fallbackToLatestNMS(true)
+                .setNamespace("lazzengine")
         )
 
+        scanner = ServiceScanner(this, services, container)
         scanner.scan()
+
+        ApiServiceRegistry.registerAdapters(
+            plugin = this,
+            fileService = fileService,
+            userService = services.get<UserService>(),
+            manager = services.get<ModuleManagerService>()
+        )
     }
 
+    // ================= ENABLE =================
+
     override fun onEnable() {
-
-        logger.info("Iniciando LazzEngine...")
-
+        logCore("Starting LazzEngine...")
+        bootstrapPacketEvents()
+        CommandAPI.onEnable()
         state = CoreState.STARTING
 
+        if (packetEventsReady) {
+            runCatching {
+                PacketEvents.getAPI().init()
+            }.onFailure { ex ->
+                error("Error initializing PacketEvents: ${ex.message}", "[Bootstrap]")
+                ex.printStackTrace()
+            }
+        }
+
         try {
-
             scanner.enableAll()
-
             state = CoreState.RUNNING
-
-            logger.info("LazzEngine iniciado com sucesso!")
-
+            logCore("LazzEngine started successfully.")
         } catch (ex: Exception) {
-
-            logger.severe("Erro ao iniciar o Core: ${ex.message}")
+            error("Error starting Core: ${ex.message}")
             ex.printStackTrace()
-
             state = CoreState.STOPPED
             server.pluginManager.disablePlugin(this)
         }
     }
 
-    override fun onDisable() {
+    // ================= DISABLE =================
 
+    override fun onDisable() {
         if (state == CoreState.STOPPING || state == CoreState.STOPPED) return
 
         state = CoreState.STOPPING
 
         try {
-
             scanner.shutdown()
 
-        } catch (ex: Exception) {
+            if (packetEventsReady) {
+                runCatching {
+                    PacketEvents.getAPI().terminate()
+                }.onFailure { ex ->
+                    error("Error terminating PacketEvents: ${ex.message}", "[Bootstrap]")
+                    ex.printStackTrace()
+                }
+                packetEventsReady = false
+            }
 
-            logger.severe("Erro no shutdown: ${ex.message}")
-            ex.printStackTrace()
+            CommandAPI.onDisable()
+        } catch (ex: Exception) {
+            error("Error in shutdown: ${ex.message}")
         }
 
         services.clear()
-
         state = CoreState.STOPPED
 
-        logger.info("LazzEngine desligado com sucesso!")
+        logCore("LazzEngine successfully shut down.")
+    }
+
+    // ================= BOOTSTRAP =================
+
+    private fun bootstrapLogService() {
+        logService = LogService(this)
+        services.register(LogService::class, logService)
+        services.register(net.lazz.api.service.LogServiceApi::class, logService)
+        logCore("LogService registered.", "[Bootstrap]")
+    }
+
+    private fun bootstrapFileService() {
+        fileService = FileService(this)
+        services.register(FileService::class, fileService)
+        logCore("FileService registered.", "[Bootstrap]")
+    }
+
+    private fun bootstrapPacketEvents() {
+        if (packetEventsReady) {
+            return
+        }
+
+        if (server.pluginManager.getPlugin("PacketEvents") == null) {
+            logger.warning("[Bootstrap] PacketEvents not found. NPC integrations will remain disabled.")
+            return
+        }
+
+        try {
+            PacketEvents.setAPI(SpigotPacketEventsBuilder.build(this))
+            PacketEvents.getAPI().load()
+            packetEventsReady = true
+            logCore("PacketEvents API registered.", "[Bootstrap]")
+        } catch (ex: Exception) {
+            packetEventsReady = false
+            error("Error bootstrapping PacketEvents: ${ex.message}", "[Bootstrap]")
+            ex.printStackTrace()
+        }
+    }
+
+    // Registra eventos
+    fun registerEvents(vararg listeners: Listener) {
+        listeners.forEach { listener -> server.pluginManager.registerEvents(listener, this) }
+    }
+
+    // Desregistra eventos
+    fun unregisterEvents(vararg listeners: Listener) {
+        listeners.forEach { listener -> HandlerList.unregisterAll(listener) }
     }
 }

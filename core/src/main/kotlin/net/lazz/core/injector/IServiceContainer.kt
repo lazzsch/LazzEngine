@@ -7,4 +7,6 @@ interface IServiceContainer {
     fun get(type: KClass<*>): Any
 
     fun has(type: KClass<*>): Boolean
+
+    fun clear()
 }

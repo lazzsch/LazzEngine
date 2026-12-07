@@ -6,6 +6,27 @@ package net.lazz.core.services.module.api.annotation
  * Essa annotation expõe uma instância dentro do sistema de módulos para que outros módulos
  * possam acessar seus métodos de forma dinâmica, sem depender diretamente da implementação.
  *
+ * ⚠ IMPORTANTE — PADRÃO OBRIGATÓRIO:
+ * ------------------------------------------------------------------------------
+ * ✔ O nome da API DEVE estar em MINÚSCULO.
+ *
+ * Exemplo correto:
+ * ```kotlin
+ * @ModuleAPI("money")
+ * ```
+ *
+ * Exemplo ERRADO:
+ * ```kotlin
+ * @ModuleAPI("MoneyService") // ❌ NÃO FAÇA ISSO
+ * ```
+ *
+ * Motivo:
+ * - O sistema normaliza internamente para lowercase
+ * - Evita inconsistência entre módulos
+ * - Evita erro de "API não encontrada"
+ *
+ * ------------------------------------------------------------------------------
+ *
  * A API registrada pode ser consumida de três formas principais:
  *
  * 1) por nome, usando `ModuleAPI.call(...)`
@@ -43,8 +64,6 @@ package net.lazz.core.services.module.api.annotation
  * }
  * ```
  *
- * Nesse exemplo, o módulo "money" expõe uma API que pode ser chamada por outros módulos.
- *
  * ------------------------------------------------------------------------------
  * EXEMPLO 2 — MÓDULO QUE CONSOME A API
  * ------------------------------------------------------------------------------
@@ -67,8 +86,6 @@ package net.lazz.core.services.module.api.annotation
  *     }
  * }
  * ```
- *
- * O módulo consumidor depende do módulo "money" e utiliza a API sem conhecer a implementação.
  *
  * ------------------------------------------------------------------------------
  * EXEMPLO 3 — API DE CHAT
@@ -135,11 +152,11 @@ package net.lazz.core.services.module.api.annotation
  * ------------------------------------------------------------------------------
  *
  * Quando o módulo é carregado, o service anotado com `@ModuleAPI` é registrado
- * no contexto do módulo (`namedServices`).
+ * globalmente e pode ser acessado diretamente pelo nome da API.
  *
  * Ao chamar `ModuleAPI.call(...)`:
  *
- * 1) o sistema busca a instância pelo nome
+ * 1) o sistema busca a instância global pelo nome
  * 2) se for `ModuleCallable`, usa `call(...)`
  * 3) senão, usa reflection automaticamente
  *
@@ -150,7 +167,7 @@ package net.lazz.core.services.module.api.annotation
  * - Use nomes curtos e claros:
  *   "money", "chat", "profile", "party", "warp"
  *
- * - Declare `@Depend("modulo")` quando consumir APIs externas
+ * - SEMPRE em minúsculo (obrigatório)
  *
  * - Use `ModuleCallable` para melhor performance
  *
@@ -162,7 +179,7 @@ package net.lazz.core.services.module.api.annotation
  * RESUMO
  * ------------------------------------------------------------------------------
  *
- * `@ModuleAPI` transforma uma classe em uma API acessível por outros módulos,
+ * `@ModuleAPI` transforma uma classe em uma API global acessível por outros módulos,
  * permitindo comunicação desacoplada, simples e flexível.
  *
  * Exemplo final:
@@ -171,7 +188,7 @@ package net.lazz.core.services.module.api.annotation
  * ModuleAPI.call("money", "add", uuid, 50)
  * ```
  *
- * @param value Nome da API exposta dentro do módulo
+ * @param value Nome da API exposta (OBRIGATORIAMENTE em minúsculo)
  */
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)

@@ -1,0 +1,721 @@
+{
+  "command": {
+    "usage": [
+      "&6/vp buy <quantidade> [motivo]",
+      "&6/vp view [jogador]",
+      "&6/vp history [jogador]",
+      "&6/vp give <jogador|uuid> <quantidade> [motivo]",
+      "&6/vp remove <jogador|uuid> <quantidade> [motivo]",
+      "&6/vp shop"
+    ],
+    "player_only": "&cEste comando so pode ser usado por jogadores.",
+    "no_permission": "&cVoce nao tem permissao para isso.",
+    "player_not_loaded": "&cEsse jogador nao esta carregado agora.",
+    "invalid_amount": "&cQuantidade invalida.",
+    "insufficient": "&cVoce nao tem pontos suficientes.",
+    "view": "&a{player} &7tem &f{balance}&7.",
+    "history": {
+      "header": "&eHistorico de {player}:",
+      "entry": "&7{index}. &f{entry}",
+      "empty": "&cNenhum historico encontrado."
+    },
+    "buy": {
+      "success": "&aVoce gastou &e{amount}&a pontos por &f{reason}&a. Novo saldo: &f{balance}&a."
+    },
+    "give": {
+      "success": "&aForam adicionados &e{amount}&a pontos para &f{player}&a. Novo saldo: &f{balance}&a."
+    },
+    "remove": {
+      "success": "&aForam removidos &e{amount}&a pontos de &f{player}&a. Novo saldo: &f{balance}&a."
+    }
+  },
+  "shop": {
+    "usage": [
+      "&6/vpshop open",
+      "&6/vpshop setnpc",
+      "&6/vpshop reload"
+    ],
+    "player_only": "&cEste comando so pode ser usado por jogadores.",
+    "no_permission": "&cVoce nao tem permissao para isso.",
+    "npc_invalid": "&cNao foi possivel salvar a localizacao do NPC.",
+    "setnpc": {
+      "success": "&aLocalizacao do NPC salva com sucesso."
+    },
+    "reload": {
+      "success": "&aConfig e idiomas recarregados com sucesso."
+    },
+    "product": {
+      "not_found": "&cProduto nao encontrado."
+    },
+    "purchase": {
+      "success": "&aVoce comprou &f{name}&a por &e{price}&a. Novo saldo: &f{balance}&a.",
+      "insufficient": "&cVoce precisa de &f{price}&c, mas so tem &f{balance}&c."
+    },
+    "disabled": "&cA loja do VoxyPoints esta desativada."
+  },
+    "config_button": {
+      "name": "&aConfiguracao",
+      "lore": [
+        "&7Debug: {debug}",
+        "&7Verbose: {verbose}",
+        "&7Loja: {shop}",
+        "&7Saldo inicial: &f{start_balance}",
+        "",
+        "&eClique para abrir as opcoes"
+      ],
+    "state": {
+      "enabled": "&aAtivado",
+      "disabled": "&cDesativado"
+    }
+  },
+  "config_menu": {
+    "title": "&8&lVoxyPoints &7Configuracao",
+    "state": {
+      "enabled": "&aAtivado",
+      "disabled": "&cDesativado",
+      "not_set": "&cNao definido"
+    },
+    "status": {
+      "name": "&aEstado do modulo",
+      "lore": [
+        "&7Debug: {debug}",
+        "&7Verbose: {verbose}",
+        "&7Loja: {shop}",
+        "&7Saldo inicial: &f{start_balance}"
+      ]
+    },
+    "debug": {
+      "name": "&bDebug",
+      "lore": {
+        "enabled": [
+          "&7Loga as operacoes do NPC e da loja",
+          "&7Estado atual: {state}",
+          "",
+          "&eClique para desativar"
+        ],
+        "disabled": [
+          "&7Loga as operacoes do NPC e da loja",
+          "&7Estado atual: {state}",
+          "",
+          "&eClique para ativar"
+        ]
+      }
+    },
+    "verbose": {
+      "name": "&eVerbose",
+      "lore": {
+        "enabled": [
+          "&7Mostra logs detalhados do VoxyPoints",
+          "&7Estado atual: {state}",
+          "",
+          "&eClique para desativar"
+        ],
+        "disabled": [
+          "&7Mostra logs detalhados do VoxyPoints",
+          "&7Estado atual: {state}",
+          "",
+          "&eClique para ativar"
+        ]
+      }
+    },
+    "shop": {
+      "name": "&6Loja do VoxyPoints",
+      "lore": {
+        "enabled": [
+          "&7A loja fica acessivel para os jogadores",
+          "&7Estado atual: {state}",
+          "",
+          "&eClique para desativar"
+        ],
+        "disabled": [
+          "&7A loja fica acessivel para os jogadores",
+          "&7Estado atual: {state}",
+          "",
+          "&eClique para ativar"
+        ]
+      }
+    },
+    "hologram": {
+      "name": "&dHolograma",
+      "lore": {
+        "enabled": [
+          "&7Mostra um holograma na posicao configurada do NPC",
+          "&7Estado atual: {state}",
+          "&7Linhas: {lines}",
+          "&7Idioma atual: &f{language}",
+          "&7Disponivel: {available}",
+          "",
+          "&eClique para desativar"
+        ],
+        "disabled": [
+          "&7Mostra um holograma na posicao configurada do NPC",
+          "&7Estado atual: {state}",
+          "&7Linhas: {lines}",
+          "&7Idioma atual: &f{language}",
+          "&7Disponivel: {available}",
+          "",
+          "&eClique para ativar"
+        ]
+      }
+    },
+    "hologram_settings": {
+      "name": "&bEditor do holograma",
+      "lore": [
+        "&7Offset atual: &f{offset} &7blocos",
+        "&7Valores negativos descem o holograma",
+        "&7Linhas atuais: &f{lines}",
+        "&7Idioma atual: &f{language}",
+        "&7Disponivel: {available}",
+        "",
+        "&eClique para abrir o editor completo"
+      ]
+    },
+    "economy_settings": {
+      "name": "&aSaldo inicial",
+      "lore": [
+        "&7Saldo inicial dos novos jogadores",
+        "&7Valor atual: &f{start_balance}",
+        "",
+        "&eClique para abrir o editor"
+      ]
+    },
+    "shop_settings": {
+      "name": "&6NPC da loja",
+      "lore": [
+        "&7Abre o menu do NPC da loja",
+        "&7Aqui ficam nome, localizacao",
+        "&7distancias e holograma",
+        "",
+        "&eClique para abrir o editor"
+      ]
+    },
+    "hologram_menu": {
+      "title": "&8&lVoxyPoints &7Editor do Holograma &8({language})",
+      "status": {
+        "name": "&aResumo do holograma",
+        "lore": [
+          "&7Ativado: {enabled}",
+          "&7Disponivel: {available}",
+          "&7Offset: {offset}",
+          "&7Linhas: {lines}",
+          "&7Idioma atual: &f{language}"
+        ]
+      },
+      "enabled": {
+        "name": "&dHolograma",
+        "lore": {
+          "enabled": [
+            "&7Mostra o holograma da loja na posicao configurada do NPC",
+            "&7Estado atual: {state}",
+            "",
+            "&eClique para desativar"
+          ],
+          "disabled": [
+            "&7Mostra o holograma da loja na posicao configurada do NPC",
+            "&7Estado atual: {state}",
+            "",
+            "&eClique para ativar"
+          ]
+        }
+      },
+      "offset": {
+        "name": "&bPosicao vertical do holograma",
+        "lore": [
+          "&7Offset atual: &f{offset} &7blocos",
+          "&7Clique esquerdo: +0.25",
+          "&7Clique direito: -0.25",
+          "&7Shift esquerdo: +1.0",
+          "&7Shift direito: -1.0",
+          "&7Clique do meio: definir valor exato"
+        ],
+        "prompt": "&eDigite a posicao vertical exata do holograma em blocos. Use numeros decimais. Valores negativos descem o holograma abaixo do NPC. Digite &ccancel &epara cancelar."
+      },
+      "lines": {
+        "name": "&eLinhas do holograma",
+        "lore": [
+          "&7Linhas atuais: &f{lines}",
+          "&7Idioma atual: &f{language}",
+          "&7Disponivel: {available}",
+          "",
+          "&eClique para escolher o idioma"
+        ]
+      },
+      "reset_offset": {
+        "name": "&cResetar altura",
+        "lore": [
+          "&7Volta a altura do holograma para o padrao",
+          "&7Segure SHIFT para confirmar"
+        ]
+      },
+      "reset_lines": {
+        "name": "&cResetar linhas",
+        "lore": [
+          "&7Volta as linhas do holograma para o padrao",
+          "&7Idioma atual: &f{language}",
+          "&7Segure SHIFT para confirmar"
+        ]
+      }
+    },
+    "hologram_languages_menu": {
+      "title": "&8&lVoxyPoints &7Idiomas do Holograma",
+      "status": {
+        "name": "&aResumo dos idiomas",
+        "lore": [
+          "&7Idiomas disponiveis: &f{languages}",
+          "&7Idioma atual: &f{language}",
+          "",
+          "&eClique em um idioma para editar suas linhas"
+        ]
+      },
+      "selected": "&aSelecionado",
+      "unselected": "&7Disponivel",
+      "language": {
+        "name": "&f{language}",
+        "lore": [
+          "&7Linhas configuradas: &f{lines}&7/&f{max}",
+          "&7Arquivo: &fmessages/{language}.json",
+          "&7Estado: {selected}",
+          "",
+          "&eClique para abrir este idioma"
+        ]
+      }
+    },
+    "economy_menu": {
+      "title": "&8&lVoxyPoints &7Economia",
+      "status": {
+        "name": "&aResumo da economia",
+        "lore": [
+          "&7Saldo inicial: &f{start_balance}",
+          "&7Afeta apenas jogadores novos"
+        ]
+      },
+      "start_balance": {
+        "name": "&eSaldo inicial",
+        "lore": [
+          "&7Valor atual: &f{start_balance}",
+          "&7Clique esquerdo: +10",
+          "&7Clique direito: -10",
+          "&7Shift esquerdo: +100",
+          "&7Shift direito: -100",
+          "&7Clique do meio: definir valor exato"
+        ],
+        "prompt": "&eDigite o saldo inicial. Use numeros inteiros. Digite &ccancel &epara cancelar."
+      }
+    },
+    "shop_menu": {
+      "title": "&8&lVoxyPoints &7NPC da Loja",
+      "status": {
+        "name": "&aResumo do NPC",
+        "lore": [
+          "&7Loja: {shop}",
+          "&7Holograma: {hologram}",
+          "&7Nome: &f{npc_name}",
+          "&7Localizacao: &f{location}",
+          "&7Spawn: &f{spawn_distance}",
+          "&7Despawn: &f{despawn_distance}"
+        ]
+      },
+      "name": {
+        "name": "&bNome do NPC",
+        "lore": [
+          "&7Nome atual: &f{npc_name}",
+          "&7Clique para editar"
+        ],
+        "prompt": "&eDigite o nome do NPC. Use &c- &eou &cclear &epara voltar ao padrao. Digite &ccancel &epara cancelar."
+      },
+      "location": {
+        "name": "&eLocalizacao do NPC",
+        "lore": [
+          "&7Localizacao atual: &f{location}",
+          "&7Clique para salvar sua localizacao atual"
+        ]
+      },
+      "reload_npc": {
+        "name": "&6Recarregar NPC",
+        "lore": [
+          "&7Recria o NPC da loja",
+          "&7com a configuracao atual",
+          "&7Clique para recarregar"
+        ]
+      },
+      "spawn_distance": {
+        "name": "&aDistancia de spawn",
+        "lore": [
+          "&7Distancia atual: &f{spawn_distance}",
+          "&7Clique esquerdo: +1.0",
+          "&7Clique direito: -1.0",
+          "&7Shift esquerdo: +5.0",
+          "&7Shift direito: -5.0",
+          "&7Clique do meio: definir valor exato"
+        ],
+        "prompt": "&eDigite a distancia de spawn. Use numeros decimais. Digite &ccancel &epara cancelar."
+      },
+      "despawn_distance": {
+        "name": "&cDistancia de despawn",
+        "lore": [
+          "&7Distancia atual: &f{despawn_distance}",
+          "&7Clique esquerdo: +1.0",
+          "&7Clique direito: -1.0",
+          "&7Shift esquerdo: +5.0",
+          "&7Shift direito: -5.0",
+          "&7Clique do meio: definir valor exato"
+        ],
+        "prompt": "&eDigite a distancia de despawn. Use numeros decimais. Digite &ccancel &epara cancelar."
+      }
+    },
+    "hologram_lines_menu": {
+      "title": "&8&lVoxyPoints &7Linhas do Holograma &8({language})",
+      "status": {
+        "name": "&aResumo",
+        "lore": [
+          "&7Linhas: &f{lines}&7/&f{max}",
+          "&7Holograma ativado: {enabled}",
+          "&7Offset: {offset}",
+          "&7Idioma: &f{language}",
+          "&7Arquivo: &fmessages/{language}.json"
+        ]
+      },
+      "types": {
+        "text": "&fTexto",
+        "item": "&bItem",
+        "block": "&6Bloco"
+      },
+      "none": {
+        "name": "&cNenhuma linha configurada",
+        "lore": [
+          "&7Use os botoes abaixo para criar uma linha",
+          "&7Texto, item ou bloco"
+        ]
+      },
+      "item": {
+        "name": "&fLinha &e{index} &7[{type}]",
+        "lore": [
+          "&7Tipo: &f{type}",
+          "&7Resumo: {summary}",
+          "",
+          "&eClique esquerdo: editar",
+          "&eClique direito: mover para cima",
+          "&eShift direito: mover para baixo",
+          "&cShift esquerdo: remover"
+        ]
+      },
+      "add_text": {
+        "name": "&eAdicionar textos",
+        "lore": [
+          "&7Cria uma ou mais linhas de texto simples",
+          "&7Separe varios textos com &f|"
+        ],
+        "prompt": "&eDigite um ou mais textos separados por &f|&e. Digite &ccancel &epara cancelar."
+      },
+      "add_item": {
+        "name": "&bAdicionar item",
+        "lore": [
+          "&7Cria uma linha com item puro",
+          "&7Somente o item sera exibido",
+          "&7Pode receber animacao"
+        ]
+      },
+      "add_block": {
+        "name": "&6Adicionar bloco",
+        "lore": [
+          "&7Cria uma linha com bloco puro",
+          "&7Pode receber texto acima e animacao"
+        ]
+      },
+      "limit_reached": [
+        "&cLimite maximo de 14 linhas atingido.",
+        "&7Remova uma linha para adicionar outra."
+      ]
+    },
+    "hologram_line_menu": {
+      "title": "&8&lLinha &7#{index} &8[{type}] &7({language})",
+      "missing": {
+        "name": "&cLinha nao encontrada",
+        "lore": [
+          "&7A linha foi removida ou mudou de posicao",
+          "&7Voltando para a lista..."
+        ]
+      },
+      "status": {
+        "name": "&aLinha #{index}",
+        "lore": [
+          "&7Tipo: &f{type}",
+          "&7Resumo: {summary}",
+          "&7Espaçamento: &f{spacing}"
+        ]
+      },
+      "type": {
+        "name": "&bTipo",
+        "lore": [
+          "&7Tipo atual: &f{type}",
+          "&7Texto: somente texto",
+          "&7Item: item e animacao",
+          "&7Bloco: texto acima e animacao",
+          "&7Clique para ciclar entre os tipos"
+        ]
+      },
+      "content": {
+        "name": "&eTexto",
+        "field": "&etexto",
+        "lore": [
+          "&7Tipo: &f{type}",
+          "&7Valor: {value}",
+          "&7Clique para editar este texto"
+        ],
+        "prompt": "&eDigite o texto desta linha. Em blocos, ele aparece acima do bloco. Digite &ccancel &epara cancelar."
+      },
+      "material": {
+        "name": "&6Material",
+        "field": "&7material",
+        "lore": [
+          "&7Tipo: &f{type}",
+          "&7Material atual: &f{material}",
+          "&7Usado apenas em linhas de item e bloco",
+          "&7Clique para alterar ou usar '-' para limpar"
+        ],
+        "prompt": "&eDigite o material do item ou bloco. Ex: DIAMOND, STONE, PAPER. Digite &c- &epara limpar ou &ccancel &epara cancelar."
+      },
+      "animation": {
+        "name": "&dAnimacao",
+        "field": "&danimacao",
+        "lore": [
+          "&7Tipo: &f{type}",
+            "&7Aplica a linhas de item e bloco",
+            "&7Animacao atual: &f{animation}",
+            "&7Clique para abrir a lista",
+          "&7Segure SHIFT para limpar"
+          ],
+          "none": "&7Nenhuma"
+        },
+      "spacing": {
+        "name": "&bEspaçamento",
+        "lore": [
+          "&7Tipo: &f{type}",
+          "&7Espaçamento atual: &f{spacing} &7blocos",
+          "&7Valores positivos sobem a linha",
+          "&7Valores negativos descem a linha",
+          "&7Clique esquerdo: +0.10",
+          "&7Clique direito: -0.10",
+          "&7Shift esquerdo: +1.0",
+          "&7Shift direito: -1.0",
+          "&7Clique do meio: definir valor exato"
+        ],
+        "prompt": "&eDigite o espaçamento vertical exato desta linha em blocos. Use numeros decimais. Valores positivos sobem e negativos descem. Digite &ccancel &epara cancelar."
+      },
+      "small": {
+        "name": "&eBloco pequeno",
+        "field": "&7bloco pequeno",
+        "lore": {
+          "enabled": [
+            "&7Modo pequeno ativado",
+            "&7Clique para desativar"
+          ],
+          "disabled": [
+            "&7Modo pequeno desativado",
+            "&7Clique para ativar"
+          ]
+        }
+      },
+      "move_up": {
+        "name": "&aMover para cima",
+        "lore": [
+          "&7Move a linha uma posicao para cima"
+        ]
+      },
+      "move_down": {
+        "name": "&aMover para baixo",
+        "lore": [
+          "&7Move a linha uma posicao para baixo"
+        ]
+      },
+      "delete": {
+        "name": "&cRemover linha",
+        "lore": [
+          "&7Segure SHIFT para remover esta linha"
+        ]
+      }
+    },
+    "reload_config": {
+      "name": "&aRecarregar config",
+      "lore": [
+        "&7Recarrega o config.yml do VoxyPoints",
+        "&7Segure SHIFT para confirmar"
+      ]
+    },
+    "reload_languages": {
+      "name": "&bRecarregar idiomas",
+      "lore": [
+        "&7Recarrega as mensagens do VoxyPoints",
+        "&7Segure SHIFT para confirmar"
+      ]
+      },
+    "hologram_animation_menu": {
+      "title": "&8&lVoxyPoints &7Animacoes &8[{type}] &7({language})",
+      "status": {
+        "name": "&aSelecionar animacao",
+        "lore": [
+          "&7Linha: &f{type}",
+          "&7Atual: &f{current}",
+          "&7Opcoes carregadas: &f{count}",
+          "&7Clique em uma opcao para aplicar"
+        ]
+      },
+      "current": {
+        "name": "&bAnimacao atual",
+        "lore": [
+          "&7Linha: &f{type}",
+          "&7Atual: &f{current}",
+          "&7Use a grade abaixo para trocar"
+        ]
+      },
+      "none": {
+        "name": "&7Sem animacao",
+        "lore": [
+          "&7Remove a animacao atual",
+          "&7Clique para limpar"
+        ]
+      },
+      "option": {
+        "name": "&f{animation}",
+        "lore": [
+          "&7Clique para aplicar",
+          "&7Linha: &f{type}"
+        ]
+      },
+      "empty": {
+        "name": "&cNenhuma animacao disponivel",
+        "lore": [
+          "&7O modulo voxyholograms nao retornou opcoes",
+          "&7Verifique se ele esta ativo"
+        ]
+      }
+    },
+    "messages": {
+      "debug_enabled": "&aDebug ativado.",
+      "debug_disabled": "&cDebug desativado.",
+      "verbose_enabled": "&aVerbose ativado.",
+      "verbose_disabled": "&cVerbose desativado.",
+      "hologram_enabled": "&dHolograma ativado.",
+      "hologram_disabled": "&7Holograma desativado.",
+      "start_balance_updated": "&aSaldo inicial atualizado para &f{start_balance}&a.",
+      "npc_name_updated": "&aNome do NPC atualizado para &f{npc_name}&a.",
+      "npc_location_updated": "&aLocalizacao do NPC atualizada com sucesso.",
+      "npc_spawn_distance_updated": "&aDistancia de spawn atualizada para &f{spawn_distance}&a.",
+      "npc_despawn_distance_updated": "&aDistancia de despawn atualizada para &f{despawn_distance}&a.",
+      "hologram_offset_updated": "&bAltura do holograma atualizada para &f{offset}&b blocos.",
+      "hologram_offset_reset": "&bAltura do holograma redefinida para &f{offset}&b blocos.",
+      "hologram_lines_reset": "&bLinhas do holograma redefinidas para o idioma &f{language}&b.",
+      "hologram_line_added": "&aLinha adicionada na posicao &f{index}&a.",
+      "hologram_lines_added": "&a{count} textos adicionados a partir da posicao &f{index}&a.",
+      "hologram_line_removed": "&cLinha &f{index}&c removida.",
+      "hologram_line_moved_up": "&aLinha &f{index}&a movida para cima.",
+      "hologram_line_moved_down": "&aLinha &f{index}&a movida para baixo.",
+      "hologram_line_move_failed": "&cNao foi possivel mover a linha.",
+      "hologram_line_limit_reached": "&cLimite maximo de 14 linhas atingido.",
+      "hologram_line_updated": "&aLinha atualizada.",
+      "hologram_line_material_updated": "&aMaterial atualizado para &f{material}&a.",
+      "hologram_line_spacing_updated": "&aEspaçamento atualizado para &f{spacing}&a blocos.",
+      "hologram_line_missing": "&cEssa linha nao existe mais.",
+      "hologram_line_field_unavailable": "&cO campo &f{field}&c nao se aplica a linhas de &f{type}&c.",
+      "invalid_animation": "&cAnimacao invalida.",
+      "hologram_line_small_unavailable": "&cEste campo so pode ser editado em linhas de bloco.",
+      "invalid_number": "&cNumero invalido.",
+      "invalid_text": "&cTexto invalido.",
+      "shop_enabled": "&aLoja do VoxyPoints ativada.",
+      "shop_disabled": "&cLoja do VoxyPoints desativada.",
+      "npc_reloading": "&eRecarregando NPC da loja...",
+      "npc_reload_success": "&aNPC da loja recarregado com sucesso.",
+      "config_reloading": "&eRecarregando config...",
+      "config_reload_success": "&aConfig recarregada com sucesso.",
+      "lang_reloading": "&eRecarregando idiomas...",
+      "lang_reload_success": "&aIdiomas recarregados com sucesso.",
+      "shift_required": "&cSegure SHIFT para confirmar essa acao."
+    }
+  },
+  "input": {
+    "messages": {
+      "timeout": "&cTempo esgotado. Tente novamente.",
+      "cancelled": "&7Entrada cancelada."
+    }
+  },
+  "menu": {
+    "title": "&8&lVoxyPoints",
+    "close": {
+      "name": "&cFechar",
+      "lore": [
+        "&7Clique para fechar"
+      ]
+    },
+    "back": {
+      "name": "&eVoltar",
+      "lore": [
+        "&7Clique para voltar"
+      ]
+    },
+    "page": {
+      "name": "Pagina"
+    },
+    "prev": {
+      "name": "&aPagina anterior",
+      "lore": [
+        "&7Clique para ir a pagina anterior"
+      ]
+    },
+    "next": {
+      "name": "&aProxima pagina",
+      "lore": [
+        "&7Clique para ir a proxima pagina"
+      ]
+    },
+    "balance": {
+      "name": "&aSeu saldo",
+      "lore": [
+        "&7Saldo atual: &f{balance}",
+        "&7Valor bruto: &f{raw}"
+      ]
+    },
+    "no_products": {
+      "name": "&cNenhum produto",
+      "lore": [
+        "&7Adicione produtos em &fshop.products&7 no config.yml"
+      ]
+    },
+    "items": {
+      "title": "&8Itens de {name}"
+    },
+    "product": {
+      "title": "&8Produto - {name}",
+      "items": {
+        "name": "&bVer itens",
+        "lore": [
+          "&7Clique para ver os &f{items} &7itens incluidos"
+        ]
+      },
+      "buy": {
+        "name": "&aComprar",
+        "lore": [
+          "&7Preco: &e{price}",
+          "&7Saldo: &f{balance}",
+          "&7Clique para comprar"
+        ]
+      },
+      "info": {
+        "name": "&f{name}",
+        "lore": [
+          "&7ID: &f{id}",
+          "&7Preco: &e{price}",
+          "&7Itens: &f{items}",
+          "&7Comandos: &f{commands}"
+        ]
+      }
+    }
+  },
+  "voxypoints": {
+    "hologram": {
+      "lines": [
+        "&eClique para abrir a loja",
+        "&7VoxyPoints"
+      ]
+    }
+  }
+}

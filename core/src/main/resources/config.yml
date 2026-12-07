@@ -1,3 +1,30 @@
-modules:
-  debug: false
-  verbose: true
+core-debug: false
+
+# Esta seção será preenchida automaticamente conforme os serviços logam
+log-settings:
+  userservice:
+    verbose: true
+    debug: false
+  taskservice:
+    verbose: true
+    debug: false
+  smartinventoryservice:
+    verbose: true
+    debug: false
+  moduleservice:
+    verbose: true
+    debug: false
+  languageservice:
+    verbose: true
+    debug: false
+  geoipservice:
+    verbose: true
+    debug: false
+  databaseservice:
+    verbose: true
+    debug: false
+  playersession:
+    verbose: true
+    debug: false
+
+language-default: "pt_br"

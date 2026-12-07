@@ -1,0 +1,5 @@
+id: sharkspawners
+name: Sharkspawners
+main: net.lazz.modules.sharkspawners.SharkspawnersModule
+package: net.lazz.modules.sharkspawners
+version: ${projectVersion}

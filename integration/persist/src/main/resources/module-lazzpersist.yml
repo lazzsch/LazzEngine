@@ -1,0 +1,5 @@
+id: lazzpersist
+name: LazzPersist
+main: net.lazz.integration.persist.PersistModule
+package: net.lazz.integration.persist
+version: ${projectVersion}

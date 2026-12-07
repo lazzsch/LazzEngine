@@ -1,0 +1,380 @@
+{
+  "config_button": {
+    "name": "&bSpawner settings",
+    "lore": [
+      "&7Debug: {debug}",
+      "&7Verbose: {verbose}",
+      "&7Mode: {mode}",
+      "&7Global: {global}",
+      "&7Area: {area}",
+      "&7Removals per area: {removals}",
+      "&7Worlds: {worlds}",
+      "&7Monsters: {mobs}",
+      "",
+      "&eClick to open the panel"
+    ],
+    "state": {
+      "enabled": "&aEnabled",
+      "disabled": "&cDisabled"
+    },
+    "mode": {
+      "global": "&eGlobal",
+      "per_mob": "&bPer mob"
+    }
+  },
+  "config_menu": {
+    "title": "&8Settings",
+    "state": {
+      "enabled": "&aEnabled",
+      "disabled": "&cDisabled"
+    },
+    "status": {
+      "name": "&bSummary",
+      "lore": [
+        "&7Debug: {debug}",
+        "&7Verbose: {verbose}",
+        "&7Mode: {mode}",
+        "&7Global: {global}",
+        "&7Removal area: {area}",
+        "&7Removals per area: &f{removals}",
+        "&7Configured worlds: &f{worlds}",
+        "&7Monster types: &f{mobs}",
+        "",
+        "&eUse the buttons below to adjust"
+      ]
+    },
+    "debug": {
+      "name": "&bDebug",
+      "lore": {
+        "enabled": [
+          "&7State: {state}",
+          "&7Shows extra console details."
+        ],
+        "disabled": [
+          "&7State: {state}",
+          "&7Enable it to show extra console details."
+        ]
+      }
+    },
+    "verbose": {
+      "name": "&aVerbose",
+      "lore": {
+        "enabled": [
+          "&7State: {state}",
+          "&7Shows normal service logs."
+        ],
+        "disabled": [
+          "&7State: {state}",
+          "&7Enable it to show normal service logs."
+        ]
+      }
+    },
+    "reload_config": {
+      "name": "&eReload config",
+      "lore": [
+        "&7Reloads the module &fconfig.yml&7.",
+        "&7Use &fSHIFT+click&7 to execute."
+      ]
+    },
+    "reload_languages": {
+      "name": "&6Reload languages",
+      "lore": [
+        "&7Reloads the module language files.",
+        "&7Use &fSHIFT+click&7 to execute."
+      ]
+    },
+    "mode": {
+      "name": "&dRemoval mode",
+      "lore": [
+        "&7Current mode: &f{mode}",
+        "&7Click to switch between global and per mob."
+      ],
+      "global": "&eGlobal",
+      "per_mob": "&bPer mob"
+    },
+    "global": {
+      "name": "&cGlobal percentage",
+      "lore": [
+        "&7Current value: &f{value}",
+        "&7Left click: +1",
+        "&7Right click: -1",
+        "&7Shift adjusts by 10"
+      ]
+    },
+    "worlds": {
+      "name": "&2Worlds",
+      "lore": [
+        "&7Configured worlds: &f{count}",
+        "&7Click to open the world manager."
+      ]
+    },
+    "mobs": {
+      "name": "&5Monsters",
+      "lore": [
+        "&7Supported types: &f{count}",
+        "&7Click to open the mob list."
+      ]
+    },
+    "messages": {
+      "debug_enabled": "&aDebug enabled.",
+      "debug_disabled": "&cDebug disabled.",
+      "verbose_enabled": "&aVerbose enabled.",
+      "verbose_disabled": "&cVerbose disabled.",
+      "config_reloading": "&eReloading config...",
+      "config_reload_success": "&aConfig reloaded successfully.",
+      "lang_reloading": "&eReloading languages...",
+      "lang_reload_success": "&aLanguages reloaded successfully.",
+      "shift_required": "&eUse &fSHIFT+click &eto execute this action.",
+      "mode_global": "&eMode changed to &fGLOBAL&e.",
+      "mode_per_mob": "&bMode changed to &fPER MOB&b.",
+      "global_changed": "&aGlobal percentage updated to &f{value}&a.",
+      "area_changed": "&aRemoval area updated to &f{area}&a.",
+      "removals_changed": "&aRemovals per area updated to &f{value}&a."
+    },
+    "area": {
+      "name": "&3Removal area",
+      "lore": [
+        "&7Current size: &f{area}",
+        "&7Left click: +1",
+        "&7Right click: -1",
+        "&7Shift: +2 / -2",
+        "&7Applies the scan in a square of chunks."
+      ]
+    },
+    "removals": {
+      "name": "&6Removals per area",
+      "lore": [
+        "&7Current value: &f{value}",
+        "&7Left click: +1",
+        "&7Right click: -1",
+        "&7Shift: +4 / -4",
+        "&7Defines how many spawners the scan tries to remove per type in the area.",
+        "&7Always leaves at least 1 spawner of that type."
+      ]
+    }
+  },
+  "input": {
+    "messages": {
+      "cancelled": "&eInput cancelled.",
+      "timeout": "&cTime ran out. Try again."
+    }
+  },
+  "worlds_menu": {
+    "title": "&8Worlds",
+    "state": {
+      "loaded": "&aLoaded",
+      "unloaded": "&7Not loaded"
+    },
+    "none": {
+      "name": "&cNo configured world",
+      "lore": [
+        "&7No world has been configured yet.",
+        "&7Use the add button to register a name."
+      ]
+    },
+    "add": {
+      "name": "&aAdd world",
+      "lore": [
+        "&7Click to register a new world.",
+        "&7It works even if the world does not exist yet.",
+        "&7Then type the name in chat."
+      ],
+      "prompt": "&eType the world name in chat.",
+      "invalid": "&cInvalid world name.",
+      "exists": "&eThe world &f{world} &eis already in the list."
+    },
+    "item": {
+      "name": "&f{world}",
+      "lore": {
+        "loaded": [
+          "&7State: {state}",
+          "&7World is loaded on the server.",
+          "&7Scanning: {scan_state}",
+          "&7Left click: view logs.",
+          "&7SHIFT+click: remove the world and its logs."
+        ],
+        "unloaded": [
+          "&7State: {state}",
+          "&7World is not loaded yet.",
+          "&7Scanning: {scan_state}",
+          "&7Left click: view logs.",
+          "&7SHIFT+click: remove the world and its logs."
+        ]
+      }
+    },
+    "scan": {
+      "enabled": "&aEnabled",
+      "disabled": "&cDisabled"
+    },
+    "messages": {
+      "added": "&aWorld &f{world} &aadded to the list.",
+      "removed": "&cWorld &f{world} &cremoved from the list and its logs."
+    }
+  },
+  "world_log_menu": {
+    "title": "&8Removal log - {world}",
+    "none": {
+      "name": "&cNo removals recorded",
+      "lore": [
+        "&7There are no spawners removed in this world yet.",
+        "&7When there are, they will appear here."
+      ]
+    },
+    "item": {
+      "name": "&f{mob}",
+      "lore": [
+        "&7World: &f{world}",
+        "&7Chunk: &f[{chunk_x}, {chunk_z}]",
+        "&7Location: &f({block_x}, {block_y}, {block_z})",
+        "&7Recorded at: &f{time}",
+        "&eClick to teleport to the location."
+      ]
+    },
+    "state": {
+      "enabled": "&aEnabled",
+      "disabled": "&cDisabled"
+    },
+    "toggle": {
+      "name": {
+        "enabled": "&cDisable scanning",
+        "disabled": "&aEnable scanning"
+      },
+      "lore": {
+        "enabled": [
+          "&7State: {state}",
+          "&7Click to disable scanning for this world."
+        ],
+        "disabled": [
+          "&7State: {state}",
+          "&7Click to enable scanning for this world."
+        ]
+      }
+    },
+    "messages": {
+      "enabled": "&aScanning for world &f{world} &aenabled.",
+      "disabled": "&cScanning for world &f{world} &cdisabled.",
+      "teleported": "&aTeleported to &f{world}&a at &f{x}, {y}, {z}&a.",
+      "world_unavailable": "&cThe world &f{world} &cis not loaded.",
+      "teleport_failed": "&cCould not teleport to &f{world}&c."
+    }
+  },
+  "mobs_menu": {
+    "title": "&8Monsters",
+    "state": {
+      "enabled": "&aConfigured",
+      "disabled": "&cUnset"
+    },
+    "none": {
+      "name": "&cNo supported type",
+      "lore": [
+        "&7No monster type was found."
+      ]
+    },
+    "add": {
+      "name": "&aAdd mob",
+      "lore": [
+        "&7Click to search/add a mob by name.",
+        "&7Then type the EntityType in chat.",
+        "&7Example: ZOMBIE, SKELETON, WITHER_SKELETON."
+      ],
+      "prompt": "&eType the mob name in chat.",
+      "invalid": "&cInvalid or unsupported mob.",
+      "created": "&aMob &f{mob} &awas added to the config.",
+      "opened": "&eMob &f{mob} &eopened for configuration."
+    },
+    "item": {
+      "name": "&f{mob}",
+      "lore": [
+        "&7Percentage: &f{percentage}",
+        "&7State: {state}",
+        "&eClick to configure this mob."
+      ]
+    }
+  },
+  "mob_detail": {
+    "title": "&8Monster - {mob}",
+    "mode": {
+      "global": "&eGlobal",
+      "per_mob": "&bPer mob"
+    },
+    "info": {
+      "name": "&f{mob}",
+      "lore": [
+        "&7Type: &f{mob}",
+        "&7Current mode: &f{mode}",
+        "&7This mob percentage: &f{percentage}",
+        "&7Global reference: &f{global}",
+        "",
+        "&eUse the adjustment buttons below"
+      ]
+    },
+    "adjust": {
+      "minus10": {
+        "name": "&c-{step} &7{mob}"
+      },
+      "minus1": {
+        "name": "&c-{step} &7{mob}"
+      },
+      "plus1": {
+        "name": "&a+{step} &7{mob}"
+      },
+      "plus10": {
+        "name": "&a+{step} &7{mob}"
+      },
+      "lore": [
+        "&7Type: &f{mob}",
+        "&7Current: &f{percentage}",
+        "&7Click to change by &f{step}"
+      ]
+    }
+  },
+  "entity_types": {
+    "blaze": "Blaze",
+    "breeze": "Breeze",
+    "bogged": "Bogged",
+    "cave_spider": "Cave Spider",
+    "creeper": "Creeper",
+    "drowned": "Drowned",
+    "elder_guardian": "Elder Guardian",
+    "ender_dragon": "Ender Dragon",
+    "enderman": "Enderman",
+    "endermite": "Endermite",
+    "evoker": "Evoker",
+    "ghast": "Ghast",
+    "giant": "Giant",
+    "guardian": "Guardian",
+    "hoglin": "Hoglin",
+    "husk": "Husk",
+    "illusioner": "Illusioner",
+    "magma_cube": "Magma Cube",
+    "phantom": "Phantom",
+    "piglin": "Piglin",
+    "piglin_brute": "Piglin Brute",
+    "pillager": "Pillager",
+    "ravager": "Ravager",
+    "shulker": "Shulker",
+    "silverfish": "Silverfish",
+    "skeleton": "Skeleton",
+    "slime": "Slime",
+    "spider": "Spider",
+    "stray": "Stray",
+    "vex": "Vex",
+    "vindicator": "Vindicator",
+    "warden": "Warden",
+    "witch": "Witch",
+    "wither": "Wither",
+    "wither_skeleton": "Wither Skeleton",
+    "zoglin": "Zoglin",
+    "zombie": "Zombie",
+    "zombie_villager": "Zombie Villager",
+    "zombified_piglin": "Zombified Piglin"
+  },
+  "console": {
+    "start": "Ready: {mobs} monster types, {worlds} configured worlds.",
+    "chunk_scanning": "Scanning chunk {world} [{chunk_x}, {chunk_z}].",
+    "spawner_scanned": "Scanned spawner of {mob} in {world} [{chunk_x}, {chunk_z}] ({block_x}, {block_y}, {block_z}).",
+    "spawner_removed": "Removed spawner of {mob} in {world} [{chunk_x}, {chunk_z}]. Old: {old}, removed: {removed}, kept: {kept}. Locations: {locations}.",
+    "chunk_summary": "Chunk {world} [{chunk_x}, {chunk_z}] -> read {identified}, removed {removed}, kept {kept}.",
+    "totals": "Totals ({reason}) -> read {identified}, removed {removed}, kept {kept}."
+  }
+}

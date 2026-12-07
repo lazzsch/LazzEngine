@@ -1,0 +1,7 @@
+id: lazzpvp
+name: LazzPvP
+main: net.lazz.examples.pvp.LazzPvpModule
+package: net.lazz.examples.pvp
+version: 1.2.0
+exports:
+  - net.lazz.examples.pvp.api

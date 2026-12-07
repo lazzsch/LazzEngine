@@ -1,0 +1,7 @@
+id: lazzapisample
+name: LazzApiSample
+main: net.lazz.examples.apisample.ApiSampleModule
+package: net.lazz.examples.apisample
+version: ${projectVersion}
+exports:
+  - net.lazz.examples.apisample.api

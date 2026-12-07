@@ -5,7 +5,7 @@ package net.lazz.core.annotation
  * quando o módulo/serviço for ativado.
  *
  * Essa annotation é utilizada pelo sistema de gerenciamento
- * de módulos (ex: ModuleManager) para identificar métodos
+ * de módulos (ex: ModuleService) para identificar métodos
  * de inicialização.
  *
  * Funcionamento:

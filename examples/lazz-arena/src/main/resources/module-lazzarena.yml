@@ -1,0 +1,9 @@
+id: lazzarena
+name: LazzArena
+main: net.lazz.examples.arena.LazzArenaModule
+package: net.lazz.examples.arena
+version: ${projectVersion}
+dependencies:
+  - name: lazzpvp
+    version: ">=1.0.0 <2.0.0"
+    required: true

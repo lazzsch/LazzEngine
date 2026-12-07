@@ -1,0 +1,9 @@
+id: lazzprobe
+name: LazzProbe
+main: net.lazz.integration.probe.ProbeModule
+package: net.lazz.integration.probe
+version: ${projectVersion}
+dependencies:
+  - name: lazzpvp
+    version: ">=1.0.0 <2.0.0"
+    required: true

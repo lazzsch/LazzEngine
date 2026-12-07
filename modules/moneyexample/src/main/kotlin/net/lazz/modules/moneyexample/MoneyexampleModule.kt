@@ -1,21 +1,25 @@
 package net.lazz.modules.moneyexample
 
+import net.lazz.core.Core
+import net.lazz.core.services.file.FileService
 import net.lazz.core.services.module.AbstractModule
-import org.bukkit.plugin.java.JavaPlugin
+import net.lazz.core.services.module.ModuleService
+import net.lazz.core.services.user.UserService
 
 class MoneyexampleModule(
-    plugin: JavaPlugin
-) : AbstractModule(
-    plugin = plugin,
-    id = "moneyexample"
-) {
+    plugin: Core,
+    private val manager: ModuleService,
+    private val userService: UserService,
+    private val fileService: FileService
+) : AbstractModule(plugin = plugin, id = "moneyexample") {
 
     override fun onEnable() {
-        plugin.logger.info("[Otherexample] Module activated")
+        manager.registerMenuButton(id, ConfigMenuButton())
+        registerListeners(MoneyexampleListener(userService, fileService))
+        registerCommands(MoneyexampleCommand(userService))
     }
 
     override fun onDisable() {
         super.onDisable()
-        plugin.logger.info("[Otherexample] Module deactivated")
     }
 }

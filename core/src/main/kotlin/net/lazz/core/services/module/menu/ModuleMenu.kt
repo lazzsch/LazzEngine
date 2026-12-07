@@ -1,247 +1,276 @@
 package net.lazz.core.services.module.menu
 
-import net.lazz.core.services.module.ModuleManager
-import net.lazz.core.services.module.ModuleView
+import net.lazz.core.Core
+import net.lazz.core.services.language.CoreMessageResolver
+import net.lazz.core.services.log.LogMenu
+import net.lazz.core.services.module.ModulePermissions
+import net.lazz.core.services.module.ModuleService
+import net.lazz.core.services.module.data.ModuleView
 import net.lazz.core.services.smartiventory.SmartInventory
-import org.bukkit.ChatColor
+import org.bukkit.Bukkit
 import org.bukkit.Material
+import org.bukkit.NamespacedKey
 import org.bukkit.enchantments.Enchantment
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
+import org.bukkit.persistence.PersistentDataType
 
-class ModuleMenu(
-    private val manager: ModuleManager
-) {
+class ModuleMenu(plugin: Core) {
+
+    private val manager = plugin.services.get<ModuleService>()
+    private val messages = CoreMessageResolver(plugin)
+    private val moduleIdKey = NamespacedKey(plugin, "module_menu_id")
 
     fun open(player: Player) {
+        val controls = messages.smartInventory(player)
+        val canLoadModules = ModulePermissions.allows(player, ModulePermissions.LOAD)
+        val canOpenServices = ModulePermissions.allows(player, ModulePermissions.SERVICES)
 
         val menu = SmartInventory(
             holderName = "modules",
-            title = "§8Modules - v${manager.plugin.description.version}",
+            title = messages.get(player, "module.menu.title", "version" to manager.plugin.description.version),
             items = emptyList(),
             player = player,
-            isPaginated = true
+            isPaginated = true,
+            syncMode = SmartInventory.SyncMode.SYNCED,
+            syncChannels = setOf("modules"),
+            closeName = controls.closeName,
+            pageName = controls.pageName,
+            prevPageName = controls.prevPageName,
+            nextPageName = controls.nextPageName,
+            backMenuName = controls.backMenuName,
+            prevPageLore = controls.prevPageLore,
+            nextPageLore = controls.nextPageLore,
+            closeLore = controls.closeLore,
+            backMenuLore = controls.backMenuLore
         )
 
         menu.setItemsProvider {
-            val modules = manager.getModules().sortedByDescending { it.enabled }
-            modules.map { createModuleItem(it) }.ifEmpty { listOf(createEmptyItem()) }
+            manager.getModules()
+                .sortedWith(compareByDescending<ModuleView> { it.enabled }.thenBy { it.id.lowercase() })
+                .map { createModuleItem(player, it) }
+                .ifEmpty { listOf(createEmptyItem(player)) }
         }
 
-        /*menu.setItemsProvider {
-
-            val realModules = manager.getModules()
-
-            val fakeModules = (1..50).map { i ->
-
-                val depends = when {
-                    i % 5 == 0 -> listOf("core", "economy")
-                    i % 3 == 0 -> listOf("core")
-                    i % 2 == 0 -> listOf("chat")
-                    else -> emptyList()
-                }
-
-                ModuleView(
-                    id = "fake$i",
-                    name = "Fake Module $i",
-                    version = "1.$i",
-                    enabled = i % 2 == 0,
-                    depends = depends
-                )
-            }
-
-            val allModules = (realModules + fakeModules)
-                .sortedByDescending { it.enabled }
-
-            allModules.map { createModuleItem(it) }
-                .ifEmpty { listOf(createEmptyItem()) }
-        }*/
-
-        // CLICK
         menu.setItemClickHandler { _, item, _ ->
-
-            val id = ChatColor.stripColor(item.itemMeta?.displayName)
-                ?.replace(" (NEW)", "")
+            val id = item.itemMeta
+                ?.persistentDataContainer
+                ?.get(moduleIdKey, PersistentDataType.STRING)
                 ?: return@setItemClickHandler
 
             ModuleDetailMenu(manager).open(player, id)
         }
 
-        // LOAD
-        menu.setControlItem(SmartInventory.SlotType.LEFT_1, createLoadButton()) {
+        menu.setControlItem(SmartInventory.SlotType.LEFT_1, { createLoadButton(player, canLoadModules) }) {
+            if (!ModulePermissions.allows(player, ModulePermissions.LOAD)) {
+                player.sendMessage(
+                    messages.get(
+                        player,
+                        "module.shared.no_permission",
+                        "permission" to ModulePermissions.LOAD
+                    )
+                )
+                return@setControlItem
+            }
 
-            player.sendMessage("§7Atualizando módulos...")
+            player.sendMessage(messages.get(player, "module.menu.messages.refreshing"))
 
             menu.runLoadingProcess(
                 plugin = manager.plugin,
-                task = { manager.loadNewModules() },
+                task = { manager.loadNewModulesAsync() },
                 isSuccess = { result ->
                     result != null && result.hasNew && result.errors == 0
                 }
             ) { result, _ ->
-
                 if (result == null) {
-                    player.sendMessage("§cErro inesperado ao carregar módulos.")
+                    player.sendMessage(messages.get(player, "module.menu.messages.unexpected_error"))
                     return@runLoadingProcess
                 }
 
                 when {
-                    result.empty ->
-                        player.sendMessage("§eNenhum módulo encontrado.")
+                    result.empty -> player.sendMessage(messages.get(player, "module.menu.messages.none_found"))
+                    result.hasNew && result.errors == 0 -> player.sendMessage(
+                        messages.get(player, "module.menu.messages.loaded_success", "loaded" to result.loaded)
+                    )
 
-                    result.hasNew && result.errors == 0 ->
-                        player.sendMessage("§a${result.loaded} módulo(s) carregado(s)!")
+                    result.hasNew && result.errors > 0 -> player.sendMessage(
+                        messages.get(
+                            player,
+                            "module.menu.messages.loaded_partial",
+                            "loaded" to result.loaded,
+                            "errors" to result.errors
+                        )
+                    )
 
-                    result.hasNew && result.errors > 0 ->
-                        player.sendMessage("§e${result.loaded} carregado(s), §c${result.errors} erro(s).")
-
-                    else ->
-                        player.sendMessage("§7Nenhum módulo novo encontrado.")
+                    else -> player.sendMessage(messages.get(player, "module.menu.messages.no_new"))
                 }
             }
         }
 
-        menu.setControlItem(SmartInventory.SlotType.RIGHT_1, createLogSettingsButton()) { click ->
-
-            when (click.click) {
-
-                org.bukkit.event.inventory.ClickType.LEFT -> {
-                    val state = manager.toggleDebug()
-                    player.sendMessage("§7Debug agora está: " + (if (state) "§aON" else "§cOFF"))
-                }
-
-                org.bukkit.event.inventory.ClickType.RIGHT -> {
-                    val state = manager.toggleVerbose()
-                    player.sendMessage("§7Verbose agora está: " + (if (state) "§aON" else "§cOFF"))
-                }
-
-                else -> return@setControlItem
+        menu.setControlItem(SmartInventory.SlotType.RIGHT_1, { createLogSettingsButton(player, canOpenServices) }) { click ->
+            if (!ModulePermissions.allows(player, ModulePermissions.SERVICES)) {
+                player.sendMessage(
+                    messages.get(
+                        player,
+                        "module.shared.no_permission",
+                        "permission" to ModulePermissions.SERVICES
+                    )
+                )
+                return@setControlItem
             }
 
-            menu.updateControlItem(SmartInventory.SlotType.RIGHT_1, createLogSettingsButton())
+            val target = click.whoClicked as? Player ?: return@setControlItem
+            Bukkit.getScheduler().runTask(manager.plugin, Runnable {
+                LogMenu(manager.plugin.logService).open(target)
+            })
         }
 
         menu.open()
     }
 
-    private fun createModuleItem(module: ModuleView): ItemStack {
-
-        val mat = if (module.enabled) Material.LIME_CONCRETE else Material.RED_CONCRETE
+    private fun createModuleItem(player: Player, module: ModuleView): ItemStack {
+        val allModules = manager.getModules()
         val dependents = manager.getDependents(module.id)
 
-        return ItemStack(mat).apply {
+        val isBroken = !module.enabled && module.depends.any { dep ->
+            !allModules.any { it.id.equals(dep, true) && it.enabled }
+        }
 
-            val meta = itemMeta!!
+        val material = when {
+            module.enabled -> Material.LIME_CONCRETE
+            isBroken -> Material.ORANGE_CONCRETE
+            else -> Material.RED_CONCRETE
+        }
 
-            val isNew = !module.enabled
+        return ItemStack(material).apply {
+            val meta = itemMeta ?: return@apply
+            val isNew = module.hasNew
 
             meta.setDisplayName(
-                (if (module.enabled) "§a" else "§c") + module.id +
-                        (if (isNew) " §e(NEW)" else "")
+                buildString {
+                    append(if (module.enabled) "§a" else "§c")
+                    append(module.id)
+
+                    if (isNew) {
+                        append(" §e(")
+                        append(messages.get(player, "module.menu.item.new_tag"))
+                        append(")")
+                    }
+                }
             )
 
             meta.lore = buildList {
-                add("§7Nome: §f${module.name}")
-                add("§7Versão: §b${module.version}")
+                add(messages.get(player, "module.menu.item.name", "value" to module.name))
+                add(messages.get(player, "module.menu.item.version", "value" to module.version))
                 add("")
-                add(if (module.enabled) "§aATIVO" else "§cDESATIVADO")
+                add(statusText(player, module.enabled))
 
-                // ================= DEPENDS =================
+                if (isBroken) {
+                    add("")
+                    add(messages.get(player, "module.menu.item.invalid_title"))
+                    add(messages.get(player, "module.menu.item.invalid_description"))
+                }
+
                 if (module.depends.isNotEmpty()) {
                     add("")
-                    add("§eDependências:")
+                    add(messages.get(player, "module.menu.item.depends_title"))
 
                     module.depends.forEach { dep ->
-
-                        val isLoaded = manager.getModules().any {
-                            it.id.equals(dep, ignoreCase = true) && it.enabled
-                        }
-
-                        val color = if (isLoaded) "§a" else "§c"
-
+                        val loaded = allModules.any { it.id.equals(dep, true) && it.enabled }
+                        val color = if (loaded) "§a" else "§c"
                         add("§7- $color$dep")
                     }
                 }
 
-                // ================= DEPENDENTS =================
-                if (dependents.isNotEmpty()) {
+                if (module.softDepends.isNotEmpty()) {
                     add("")
-                    add("§cDependentes:")
+                    add(messages.get(player, "module.menu.item.soft_depends_title"))
 
-                    dependents.forEach {
-                        add("§7- §f$it")
+                    module.softDepends.forEach { dep ->
+                        val loaded = allModules.any { it.id.equals(dep, true) && it.enabled }
+                        val color = if (loaded) "§a" else "§7"
+                        add("§7- $color$dep")
                     }
-
-                    add("")
-                    add("§c⚠ Este módulo afeta outros!")
                 }
 
-                // ================= HINT =================
+                if (dependents.isNotEmpty()) {
+                    add("")
+                    add(messages.get(player, "module.menu.item.dependents_title"))
+                    dependents.forEach { dependent ->
+                        add("§7- §f$dependent")
+                    }
+                    add("")
+                    add(messages.get(player, "module.menu.item.dependent_warning"))
+                }
+
                 add("")
-                add("§7Clique para gerenciar")
+                add(messages.get(player, "module.menu.item.click_manage"))
             }
 
+            meta.persistentDataContainer.set(moduleIdKey, PersistentDataType.STRING, module.id)
             meta.addEnchant(Enchantment.UNBREAKING, 1, true)
             meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
-
             itemMeta = meta
         }
     }
 
-    private fun createEmptyItem(): ItemStack {
+    private fun createEmptyItem(player: Player): ItemStack {
         return ItemStack(Material.BARRIER).apply {
-            val meta = itemMeta!!
-            meta.setDisplayName("§cNenhum módulo encontrado")
-            meta.lore = listOf("§7Adicione módulos na pasta modules/")
+            val meta = itemMeta ?: return@apply
+            meta.setDisplayName(messages.get(player, "module.menu.empty.name"))
+            meta.lore = messages.getList(player, "module.menu.empty.lore")
             itemMeta = meta
         }
     }
 
-    private fun createLoadButton(): ItemStack {
-        return ItemStack(Material.EMERALD).apply {
+    private fun createLoadButton(player: Player, allowed: Boolean): ItemStack {
+        return if (allowed) {
+            ItemStack(Material.EMERALD).apply {
+                val meta = itemMeta ?: return@apply
+                meta.setDisplayName(messages.get(player, "module.menu.load_button.name"))
+                meta.lore = messages.getList(player, "module.menu.load_button.lore")
+                meta.addEnchant(Enchantment.UNBREAKING, 1, true)
+                meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
+                itemMeta = meta
+            }
+        } else {
+            createLockedItem(player, ModulePermissions.LOAD)
+        }
+    }
 
-            val meta = itemMeta!!
+    private fun createLogSettingsButton(player: Player, allowed: Boolean): ItemStack {
+        return if (allowed) {
+            ItemStack(Material.COMPARATOR).apply {
+                val meta = itemMeta ?: return@apply
+                meta.setDisplayName(messages.get(player, "module.menu.log_button.name"))
+                meta.lore = messages.getList(player, "module.menu.log_button.lore")
+                meta.addEnchant(Enchantment.UNBREAKING, 1, true)
+                meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
+                itemMeta = meta
+            }
+        } else {
+            createLockedItem(player, ModulePermissions.SERVICES)
+        }
+    }
 
-            meta.setDisplayName("§aCarregar novos módulos")
-            meta.lore = listOf(
-                "§7Escaneia a pasta modules/",
-                "§7e carrega novos módulos",
-                "",
-                "§eClique para atualizar"
+    private fun createLockedItem(player: Player, permission: String): ItemStack {
+        return ItemStack(Material.RED_WOOL).apply {
+            val meta = itemMeta ?: return@apply
+            meta.setDisplayName(messages.get(player, "module.shared.locked.name"))
+            meta.lore = messages.getList(
+                player,
+                "module.shared.locked.lore",
+                "permission" to permission
             )
-
-            meta.addEnchant(Enchantment.UNBREAKING, 1, true)
-            meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
-
             itemMeta = meta
         }
     }
 
-    private fun createLogSettingsButton(): ItemStack {
-
-        val debug = manager.isDebug()
-        val verbose = manager.isVerbose()
-
-        return ItemStack(Material.COMPARATOR).apply {
-
-            val meta = itemMeta!!
-
-            meta.setDisplayName("§bConfiguração de Logs")
-
-            meta.lore = listOf(
-                "",
-                "§7Debug: " + (if (debug) "§aON" else "§cOFF"),
-                "§7Verbose: " + (if (verbose) "§aON" else "§cOFF"),
-                "",
-                "§eClique esquerdo → Toggle Debug",
-                "§eClique direito → Toggle Verbose"
-            )
-
-            meta.addEnchant(Enchantment.UNBREAKING, 1, true)
-            meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
-
-            itemMeta = meta
-        }
+    private fun statusText(player: Player, enabled: Boolean): String {
+        return messages.get(
+            player,
+            if (enabled) "module.shared.status.active" else "module.shared.status.disabled"
+        )
     }
 }

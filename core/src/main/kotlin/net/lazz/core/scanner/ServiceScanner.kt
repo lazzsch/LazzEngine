@@ -20,45 +20,84 @@ class ServiceScanner(
     private val loadMethods = mutableListOf<Pair<Any, Method>>()
     private val enableMethods = mutableListOf<Pair<Any, Method>>()
     private val disableMethods = mutableListOf<Pair<Any, Method>>()
+    private val scannedInstances = mutableListOf<Any>()
 
     fun scan() {
 
-        val jarUrl = plugin.javaClass.protectionDomain.codeSource.location
-        val jar = JarFile(jarUrl.toURI().path)
+        val startTotal = System.currentTimeMillis()
 
-        val classes = jar.entries().asSequence()
-            .filter { it.name.endsWith(".class") }
-            .filter { it.name.startsWith(basePackage) }
-            .map { it.name.replace("/", ".").removeSuffix(".class") }
-            .mapNotNull { loadServiceClass(it) }
-            .toList()
+        val jarUrl = plugin.javaClass.protectionDomain.codeSource.location
+        val classes = JarFile(jarUrl.toURI().path).use { jar ->
+            jar.entries().asSequence()
+                .filter { it.name.endsWith(".class") }
+                .filter { it.name.startsWith(basePackage) }
+                .map { it.name.replace("/", ".").removeSuffix(".class") }
+                .mapNotNull { loadServiceClass(it) }
+                .toList()
+        }
+
+        plugin.debug("Found ${classes.size} service classes")
 
         val sorted = sortByDependencies(classes)
 
+        var loaded = 0
+        var totalTime = 0L
+
         sorted.forEach { clazz ->
 
-            val instance = DependencyInjector.create(clazz, container)
-            val kClass = clazz.kotlin
+            val kClass = clazz.kotlin as KClass<Any>
 
-            registry.register(kClass, instance)
+            val start = System.currentTimeMillis()
+
+            val instance = if (registry.has(kClass)) {
+                val existing = registry[kClass]
+                plugin.debug("Reusing service: ${clazz.simpleName}")
+                existing
+            } else {
+                val created = DependencyInjector.create(clazz, container)
+                registry.register(kClass, created)
+                registerApiInterfaces(created)
+                plugin.debug("Loaded service: ${clazz.simpleName}")
+                created
+            }
+            if (scannedInstances.none { it === instance }) scannedInstances += instance
+
+            val duration = System.currentTimeMillis() - start
+            totalTime += duration
+            loaded++
+
+            plugin.debug("Service ready: ${clazz.simpleName} (${duration}ms)")
+
             registerLifecycle(instance)
-
-            plugin.logger.info("Service carregado: ${clazz.simpleName}")
         }
 
         runLoadLifecycle()
+
+        val totalDuration = System.currentTimeMillis() - startTotal
+
+        plugin.logger.info("Service scan completed: $loaded services in ${totalDuration}ms (init=${totalTime}ms)")
     }
 
     fun enableAll() {
+        plugin.debug("Running OnEnable lifecycle")
         runEnableLifecycle()
     }
 
     fun shutdown() {
+        plugin.debug("Running OnDisable lifecycle")
         runDisableLifecycle()
     }
 
-    private fun loadServiceClass(name: String): Class<*>? {
-        return try {
+    private fun registerApiInterfaces(instance: Any) {
+        instance.javaClass.interfaces
+            .filter { it.packageName.startsWith("net.lazz.api") }
+            .forEach { apiInterface ->
+                @Suppress("UNCHECKED_CAST")
+                registry.register(apiInterface.kotlin as KClass<Any>, instance)
+            }
+    }
+
+    private fun loadServiceClass(name: String): Class<*>? {        return try {
             val clazz = Class.forName(name)
 
             if (
@@ -91,10 +130,10 @@ class ServiceScanner(
                 val dependency = classes.find { it == dep.java }
 
                 if (dependency != null) {
-                    plugin.logger.info("-> ${clazz.simpleName} depende de ${dependency.simpleName}")
+                    plugin.debug("Dependency: ${clazz.simpleName} -> ${dependency.simpleName}")
                     visit(dependency)
                 } else {
-                    plugin.logger.warning("Dependência não encontrada: ${dep.simpleName} em ${clazz.simpleName}")
+                    plugin.logger.warning("Missing dependency: ${dep.simpleName} in ${clazz.simpleName}")
                 }
             }
 
@@ -128,13 +167,21 @@ class ServiceScanner(
     }
 
     private fun runLoadLifecycle() {
-        loadMethods.forEach { (instance, method) ->
-            try {
-                method.invoke(instance)
-            } catch (ex: Exception) {
-                plugin.logger.severe("Erro no OnLoad de ${instance::class.java.simpleName}: ${ex.message}")
-                ex.printStackTrace()
+        ServiceHookRunner.runLoad(loadMethods, disableMethods) { failure ->
+            plugin.logger.severe("Core service initialization failed in @OnLoad: ${failure.message}")
+            scannedInstances.asReversed().filterIsInstance<AutoCloseable>().forEach { resource ->
+                try {
+                    resource.close()
+                } catch (closeFailure: Throwable) {
+                    failure.addSuppressed(closeFailure)
+                }
             }
+            registry.clear()
+            container.clear()
+            loadMethods.clear()
+            enableMethods.clear()
+            disableMethods.clear()
+            scannedInstances.clear()
         }
     }
 
@@ -143,8 +190,9 @@ class ServiceScanner(
             try {
                 method.invoke(instance)
             } catch (ex: Exception) {
-                plugin.logger.severe("Erro no OnEnable de ${instance::class.java.simpleName}: ${ex.message}")
-                ex.printStackTrace()
+                val cause = (ex as? java.lang.reflect.InvocationTargetException)?.targetException ?: ex
+                plugin.logger.severe("Error in OnEnable of ${instance::class.java.simpleName}: ${cause.message}")
+                throw cause
             }
         }
     }
@@ -154,7 +202,7 @@ class ServiceScanner(
             try {
                 method.invoke(instance)
             } catch (ex: Exception) {
-                plugin.logger.severe("Erro no OnDisable de ${instance::class.java.simpleName}: ${ex.message}")
+                plugin.logger.severe("Error in OnDisable of ${instance::class.java.simpleName}: ${ex.message}")
                 ex.printStackTrace()
             }
         }

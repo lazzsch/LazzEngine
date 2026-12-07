@@ -1,347 +1,450 @@
-# 🚀 LazzEngine
+# LazzEngine
 
-> **A powerful modular runtime engine for Bukkit/Paper plugins, featuring dynamic module loading, dependency injection, and a complete lifecycle system.**
+LazzEngine is a modular runtime engine for Paper plugins. This repository contains only the engine/core project. Feature modules are developed in separate Gradle projects, built as their own jars, and placed in the runtime `plugins/LazzEngine/modules` folder.
 
----
+## What It Supports
 
-## ✨ Features
+### V2 runtime
 
-* 🔌 **Runtime Module System** — Load `.jar` modules dynamically (no embedding)
-* 🔄 **Hot Reload** — Enable, disable, and reload modules without restarting the server
-* 🧩 **Service System** — Auto-discovered services via annotations
-* 🔗 **Dependency Resolution** — Control module load order
-* ⚙️ **Lifecycle Hooks** — `@OnLoad`, `@OnEnable`, `@OnDisable`
-* ⚡ **Auto Command Registration**
-* 🧩 **Module Isolation** — Dedicated ClassLoader per module
-* 🛠 **Runtime Management** — Full control via in-game commands
-* 🧹 **Safe Unload** — Proper cleanup on disable/reload
+- Typed service registry (owner, version, generation, state, leases, dependents)
+- Explicit package-level API sharing between module class loaders
+- Version-aware dependency graph with topological load/unload order and cycle detection
+- SAFE hot reload with backup, state snapshots, verification and automatic rollback
+- ISOLATED reload when (and only when) no dependent exists
+- Lifecycle state machine (`DISCOVERED ... FAILED`)
+- Per-module resource registry (listeners, commands, tasks, executors, closeables)
+- Diagnostics and health commands
+- Compatibility bridge for `ModuleAPI` / `ModuleCallable`
 
----
+### Existing features
 
-## ⚠️ Important Change
+- Runtime module load, unload, enable, disable, and reload
+- Isolated `ModuleClassLoader` per module
+- Module API exposure with `@ModuleAPI`
+- Automatic `UserDataProvider` discovery with `@UserData`
+- Command DSL with permissions, subcommand permissions, cooldowns and visibility
+- Per-module config and JSON language files
+- Module dependencies by annotation and plugin dependencies by `module-*.yml`
 
-> ❗ **Modules are no longer embedded inside the main plugin jar.**
+## Project Layout
 
-Modules are now:
-
-✔ Fully independent
-✔ Loaded at runtime
-✔ Placed inside the `modules` folder
-
----
-
-## 📦 How It Works
-
-On first server start, LazzEngine generates:
-
-```bash
-/plugins/LazzEngine/modules/
+```text
+LazzEngine/
+|- api/              public lazzengine-api contracts
+|- core/             engine and native services
+|- docs/
+|- examples/
+|- integration/
+`- libs/
+   |- lazzengine-api.jar
+   `- core-lib.jar    legacy compile artifact
 ```
 
-Place your module `.jar` files inside:
+At runtime the plugin creates:
 
-```bash
-/plugins/LazzEngine/modules/
- ├── money.jar
- ├── other.jar
+```text
+/plugins/LazzEngine/
+|- config.yml
+|- modules.yml
+|- messages/
+`- modules/
+   |- moneyexample.jar
+   |- otherexample.jar
+   `- sharkautopickup.jar
 ```
 
-Then load them:
+When a module is loaded, its internal resources are extracted to:
 
-```bash
-/wm load <module>
-/wm enable <module>
+```text
+/plugins/LazzEngine/modules/<module-id>/
+|- config.yml
+`- messages/
+   |- pt_br.json
+   `- en_us.json
 ```
 
----
+## Build
 
-## 💡 Why This Change?
+Build the engine:
 
-Old system (embedded modules):
-
-* ❌ Required rebuilding the core
-* ❌ Hard to update modules
-* ❌ Limited modularity
-
-New system:
-
-* ✅ True modular architecture
-* ✅ Independent updates
-* ✅ Real hot reload
-* ✅ Cleaner design
-
----
-
-## ⚙️ Installation
-
-```bash
-./gradlew fullBuild
+```powershell
+# packaging is guarded by production=true in core/version.txt
+.\gradlew.bat :core:build
 ```
 
-Place the generated `.jar` into:
+Compile and test without packaging:
 
-```bash
-/plugins/
+```powershell
+.\gradlew.bat :core:compileKotlin
+.\gradlew.bat :core:test
 ```
 
-Start the server once to generate folders.
+Generate the public module API jar for new external modules:
 
----
+```powershell
+.\gradlew.bat :api:jar
+```
 
-## 🧩 Module Configuration
+`libs/lazzengine-api.jar` is the independent public contract artifact. The legacy
+`libs/core-lib.jar` remains for old modules that import `net.lazz.core.*`; new modules
+must use `lazzengine-api` only. See [the API artifact guide](docs/API_ARTIFACT.md).
 
-Each module must include:
+Opt-in stress and GC probes:
+
+```powershell
+.\gradlew.bat ":core:test" "-Dlazz.stress=true" "-Dlazz.gc.test=true" "--tests" "*ModuleClassLoaderCycleTest"
+```
+
+External modules are built in their own repositories/projects. See
+[external module projects](docs/external-modules.md) and the V2 examples under
+`examples/`.
+
+### Isolated integration testing
+
+A non-production Paper integration harness lives under `integration/`. It builds a
+separate test jar without relaxing the production guard:
+
+```powershell
+.\gradlew.bat :core:integrationTestJar
+```
+
+See [integration/README.md](integration/README.md) for Paper 1.21.8/1.21.10 setup and
+the boot/hotreload/failures/statepolicy/activity/persistence/rollbackfail/cycles scenarios.
+
+## Runtime Control
+
+The core commands are `/lm` and `/lazz modules` (alias `/lazzengine modules`).
+
+```text
+/lazz modules list
+/lazz modules info <module>
+/lazz modules load <module>
+/lazz modules unload <module>
+/lazz modules reload <module> [SAFE|ISOLATED]
+/lazz modules update <module>
+/lazz modules rollback <module>
+/lazz modules dependencies <module>
+/lazz modules diagnose <module>
+/lazz modules reload-plan <module> [SAFE|ISOLATED]
+/lazz modules health
+```
+
+Legacy aliases are preserved:
+
+```text
+/lm list
+/lm info moneyexample
+/lm enable sharkautopickup
+/lm disable sharkautopickup
+/lm reload sharkautopickup
+/lm load otherexample
+```
+
+`update` consumes `plugins/LazzEngine/modules/<id>.jar.pending`. The update is validated
+and backed up before the active graph is touched; a failure restores the previous jar.
+
+Module enable state is persisted in `plugins/LazzEngine/modules.yml`:
 
 ```yaml
-id: money
-name: Money
-main: net.lazz.modules.money.MoneyModule
-package: net.lazz.modules.money
-version: 1.0
+modules:
+  otherexample:
+    enabled: true
+  moneyexample:
+    enabled: true
+  sharkautopickup:
+    enabled: false
 ```
 
----
+New modules are added to this file automatically with `enabled: false`. Entries for removed jars are also removed automatically.
 
-# 🧩 Module API Example (Provider + Consumer)
+## Module Descriptor
 
-This example demonstrates:
+Every module jar must include a descriptor like `module-otherexample.yml`:
 
-✔ A module providing an API
-✔ Another module consuming it
+```yaml
+id: otherexample
+name: Otherexample
+main: net.lazz.modules.otherexample.OtherexampleModule
+package: net.lazz.modules.otherexample
+version: 1.0.0
+exports:
+  - net.lazz.modules.otherexample.api
+dependencies:
+  - name: moneyexample
+    version: ">=1.0.0 <2.0.0"
+    required: true
+  - name: optional-module
+    required: false
+pluginDepends:
+  - Vault
+pluginSoftDepends:
+  - ShopGUIPlus
+```
 
----
+Rules:
 
-## 📦 Scenario 1 — Provider Module (Money)
+- `id` is unique and matches `[a-z0-9][a-z0-9_-]{0,63}`.
+- `main` points to the module class and must exist in the jar.
+- `package` is used by the module scanners.
+- `exports` lists the public packages consumers may share. Keep private implementation
+  packages out of this list.
+- `dependencies` supports `>=`, `<=`, `>`, `<`, `^`, `~`, `||` and `*`.
+- Legacy `depends` / `softDepends` and the annotations still work.
 
-### MoneyModule.kt
+## Creating a Module
+
+Modules are no longer created inside this repository. A module is a separate Gradle project
+that imports `libs/lazzengine-api.jar` (or `net.lazz:lazzengine-api`) as `compileOnly`.
+`libs/core-lib.jar` remains only for legacy modules that still import `net.lazz.core.*`.
+
+Minimal external module structure:
+
+```text
+YourModule/
+|- build.gradle.kts
+`- src/main/
+   |- kotlin/net/lazz/modules/yourmodule/
+   |  |- YourmoduleModule.kt
+   |  |- YourmoduleCommand.kt
+   |  |- YourmoduleService.kt
+   |  `- YourDataProvider.kt
+   `- resources/
+      |- module-yourmodule.yml
+      `- yourmodule/
+         |- config.yml
+         `- messages/
+            |- pt_br.json
+            `- en_us.json
+```
+
+Example module class:
 
 ```kotlin
-class MoneyModule(
-    plugin: JavaPlugin
-) : AbstractModule(
-    plugin = plugin,
-    id = "money"
-) {
+class YourmoduleModule(
+    engine: LazzEngine,
+    context: ModuleContext
+) : AbstractModule(id = "yourmodule", context = context) {
 
     override fun onEnable() {
-        plugin.logger.info("[Money] Module enabled")
-    }
-
-    override fun onDisable() {
-        super.onDisable()
-        plugin.logger.info("[Money] Module disabled")
+        registerCommands(YourmoduleCommand())
+        registerPermissions("yourmodule.admin")
     }
 }
 ```
 
----
+Useful helpers from `AbstractModule`:
 
-### MoneyService.kt
+- `registerCommands(...)`
+- `registerListeners(...)`
+- `registerPermissions(...)`
+
+## Module Dependencies
+
+Use annotations for module-to-module dependency:
 
 ```kotlin
-@ModuleAPI("MoneyService")
-class MoneyService : ModuleCallable {
+@ModuleDepend("moneyexample")
+class ShopModule(context: ModuleContext) : AbstractModule(id = "shopmodule", context = context)
+```
 
-    private val data = ConcurrentHashMap<UUID, Int>()
+Optional dependency:
 
-    fun get(uuid: UUID): Int {
-        return data.getOrDefault(uuid, 0)
-    }
+```kotlin
+@ModuleSoftDepend("moneyexample")
+class OtherexampleModule(context: ModuleContext) : AbstractModule(id = "otherexample", context = context)
+```
 
-    fun add(uuid: UUID, value: Int) {
-        data[uuid] = get(uuid) + value
-    }
+## Command System
 
-    override fun call(method: String, vararg args: Any?): Any? {
-        return when (method) {
-            "get" -> get(args[0] as UUID)
-            "add" -> {
-                add(args[0] as UUID, args[1] as Int)
-                null
+Module commands implement `ModuleCommandExecutable` and are registered through `ModuleCommandRegistry`.
+
+Example:
+
+```kotlin
+class OtherexampleCommand : ModuleCommandExecutable {
+
+    override fun register(registry: ModuleCommandRegistry) {
+        registry.command("money") {
+            aliases = listOf("cash", "bal")
+
+            permission = "cash.money"
+            subCommandPermissions(
+                "add" to "cash.money.add",
+                "remove" to "cash.money.remove",
+                "set" to "cash.money.set"
+            )
+
+            hideWithoutPermission = false
+            hideSubCommandsWithoutPermission = true
+            messageMode = CommandMessageMode.ACTIONBAR
+
+            permissionMessageUser = "command.no_permission"
+
+            cooldown = 3000
+            cooldownBypassPermission = "cash.money.bypasscooldown"
+            cooldownMessageUser = "command.cooldown"
+
+            argument("action", ModuleArgType.STRING) {
+                suggestions("view", "add", "remove", "set")
             }
-            else -> null
+
+            argument("target", ModuleArgType.PLAYER)
+
+            argument("amount", ModuleArgType.INTEGER) {
+                subCommands("add", "remove", "set")
+                suggestions("100", "500", "1000")
+            }
+
+            executesCtx { ctx ->
+                val action = ctx.getString("action")
+                val target = ctx.getPlayer("target")
+                val amount = ctx.getInt("amount")
+
+                ctx.sender.sendMessage("action=$action target=$target amount=$amount")
+            }
         }
     }
 }
 ```
 
----
+Supported argument types:
 
-## 📦 Scenario 2 — Consumer Module (Other)
+- `ModuleArgType.STRING`
+- `ModuleArgType.INTEGER`
+- `ModuleArgType.PLAYER`
+- `ModuleArgType.DOUBLE`
+- `ModuleArgType.BOOLEAN`
 
-### OtherModule.kt
+Important command features:
+
+- base permission and per-subcommand permission
+- hidden root command when lacking permission
+- hidden subcommands when lacking subcommand permission
+- chat or actionbar for automatic registry messages
+- cooldown with bypass permission
+- raw args legacy executor with `executes { sender, args -> }`
+- typed context executor with `executesCtx { ctx -> }`
+
+Automatic placeholders used by registry messages:
+
+- `{permission}`
+- `{command}`
+- `{seconds}`
+- `{time}`
+
+## Language Files
+
+Core and modules use JSON language files.
+
+Example `pt_br.json`:
+
+```json
+{
+  "command": {
+    "no_permission": "&cVoce nao tem permissao para usar este comando.",
+    "cooldown": "&cAguarde {seconds} segundos antes de usar {command} novamente."
+  }
+}
+```
+
+Messages are resolved by `LanguageService`, and module code can use the current user language through `UserService` and `User`.
+
+## User Data
+
+User data providers are discovered automatically with `@UserData`.
+
+Example:
 
 ```kotlin
-@Depend("MoneyService")
-class OtherModule(
-    plugin: JavaPlugin
-) : AbstractModule(
-    plugin = plugin,
-    id = "other"
-) {
+data class MoneyData(
+    var balance: Int = 0
+)
+
+@UserData("money")
+class MoneyDataProvider(
+    fileService: FileService
+) : UserDataProvider<MoneyData> {
+
+    private val config = fileService.getYaml("modules/moneyexample/config.yml")
+
+    override fun load(uuid: UUID, global: DataDocument, server: DataDocument): MoneyData {
+        val default = config.get().getInt("start-balance")
+        val balance = global.getInt("money.balance") ?: default
+        return MoneyData(balance)
+    }
+
+    override fun save(user: User, data: MoneyData, global: DataDocument, server: DataDocument) {
+        global.set("money.balance", data.balance)
+    }
+}
+```
+
+## Module API
+
+Expose services to other modules with a typed contract and `@ModuleAPI`.
+
+```kotlin
+interface MoneyApi {
+    fun balance(uuid: UUID): Int
+
+    companion object {
+        val KEY = moduleApiKey<MoneyApi>("moneyexample")
+    }
+}
+
+@ModuleAPI("moneyexample")
+class MoneyService(
+    private val users: UserServiceApi
+) : MoneyApi, ModuleApiProvider<MoneyApi> {
+
+    override val apiKey = MoneyApi.KEY
+
+    override fun balance(uuid: UUID): Int {
+        val user = users.getLoaded(uuid) ?: return 0
+        return user.getOrThrow<MoneyData>().balance
+    }
+}
+```
+
+Consume it from another module without importing Core classes:
+
+```kotlin
+class ShopModule(
+    context: ModuleContext,
+    private val users: UserServiceApi
+) : AbstractModule(id = "shopmodule", context = context) {
 
     override fun onEnable() {
-        plugin.logger.info("[Other] Module enabled")
-    }
-
-    override fun onDisable() {
-        super.onDisable()
-        plugin.logger.info("[Other] Module disabled")
+        val money = context.requireService(MoneyApi::class)
+        val balance = money.balance(playerId)
     }
 }
 ```
 
----
+The implementation jar declares `exports: [net.lazz.modules.moneyexample.api]`. Consumers
+must not shade that package. The legacy string bridge (`ModuleAPI.call`) remains
+available for old modules but is deprecated.
 
-### OtherCommand.kt
+## Notes
 
-```kotlin
-@ModuleCommand(
-    name = "other",
-    aliases = ["othertest"]
-)
-class OtherCommand : CommandExecutor {
+- `disable/enable` is a soft runtime toggle for an already loaded module.
+- `load/unload/reload` is the hard lifecycle used when the jar itself changes.
+- module commands are registered through the core command system, not by direct Bukkit
+  registration inside the module.
+- the V2 examples under `examples/` are the best source of truth for the API split.
+- string APIs (`ModuleAPI.call`) remain compatible but are deprecated; new contracts
+  should be typed and injected/resolved through `ModuleApiKey`.
 
-    override fun onCommand(
-        sender: CommandSender,
-        command: Command,
-        label: String,
-        args: Array<String>
-    ): Boolean {
+## Documentation
 
-        if (sender !is Player) {
-            sender.sendMessage("Players only.")
-            return true
-        }
-
-        val uuid = sender.uniqueId
-
-        val before = ModuleAPI.callAs<Int>("MoneyService", "get", uuid) ?: 0
-        sender.sendMessage("§eCurrent balance: $before")
-
-        ModuleAPI.call("MoneyService", "add", uuid, 50)
-
-        val after = ModuleAPI.callAs<Int>("MoneyService", "get", uuid) ?: 0
-        sender.sendMessage("§aNew balance: $after")
-
-        return true
-    }
-}
-```
-
----
-
-## 🔄 Runtime Flow
-
-```bash
-/plugins/LazzEngine/modules/
- ├── money.jar
- ├── other.jar
-```
-
-```bash
-/wm load money
-/wm enable money
-
-/wm load other
-/wm enable other
-```
-
-Run:
-
-```bash
-/other
-```
-
----
-
-## 🧠 Behind the Scenes
-
-* `MoneyService` is registered as a global API
-* `@Depend` ensures proper load order
-* `ModuleAPI` bridges module communication
-* Each module runs in its own ClassLoader
-
----
-
-## 💡 Pro Tip (Typed API)
-
-Avoid string-based calls:
-
-```kotlin
-interface MoneyAPI {
-    fun get(uuid: UUID): Int
-    fun add(uuid: UUID, value: Int)
-}
-```
-
----
-
-## ⚡ Commands
-
-```bash
-/wm - Open menu
-/wm load <module>
-/wm enable <module>
-/wm disable <module>
-/wm reload <module>
-/wm list
-```
-
----
-
-## 🧪 Development
-
-Requirements:
-
-* Java 21
-* Gradle
-* Paper / Spigot 1.21+
-
----
-
-## 🔥 Roadmap
-
-* 📥 Module auto-download
-* 🧠 Dependency graph resolver
-* 🔁 Auto-load on startup
-* 🛒 Module marketplace
-* ⚙️ Per-module configuration
-
----
-
-## 🌐 Language Notice
-
-> ⚠️ **Not all parts of LazzEngine are fully in English yet.**
-
-Currently:
-
-* Some **log messages** are still in Portuguese
-* Certain **internal messages and outputs** may not be fully translated
-* Parts of the codebase still use mixed language (PT-BR + EN)
-
----
-
-### 💡 Why?
-
-The project is actively evolving, and full internationalization (i18n) is still in progress.
-
----
-
-### 🚀 Future Plans
-
-* Full English standardization
-* Optional multi-language support
-* Configurable language system
-
----
-
-## 💬 Final Note
-
-> LazzEngine is not just a plugin — it's a modular runtime framework.
-
----
-
-## 👑 Author
-
-Developed by **Lazz**
+- [Architecture](docs/ARCHITECTURE.md)
+- [Class loaders](docs/CLASSLOADER_ARCHITECTURE.md)
+- [Hot reload and rollback](docs/HOT_RELOAD.md)
+- [Module development](docs/MODULE_DEVELOPMENT.md)
+- [Migration to V2](docs/MIGRATION_V2.md)
+- [Phase 0 audit](docs/AUDIT_V2.md)
+- [Test report](docs/TEST_REPORT.md)
+- [Benchmarks](docs/BENCHMARKS.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Release candidate](docs/RELEASE_CANDIDATE.md)
+- [Changelog](CHANGELOG.md)

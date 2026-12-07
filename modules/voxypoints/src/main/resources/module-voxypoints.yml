@@ -1,0 +1,5 @@
+id: voxypoints
+name: VoxyPoints
+main: net.lazz.modules.voxypoints.VoxyPoints
+package: net.lazz.modules.voxypoints
+version: ${projectVersion}

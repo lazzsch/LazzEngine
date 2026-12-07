@@ -1,0 +1,9 @@
+id: lazzoptional
+name: LazzOptional
+main: net.lazz.integration.optional.OptionalModule
+package: net.lazz.integration.optional
+version: ${projectVersion}
+dependencies:
+  - name: lazzpvp
+    version: ">=1.0.0 <2.0.0"
+    required: false

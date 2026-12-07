@@ -1,0 +1,9 @@
+id: lazzt
+name: LazzTransitive
+main: net.lazz.integration.transitive.TransitiveModule
+package: net.lazz.integration.transitive
+version: ${projectVersion}
+dependencies:
+  - name: lazzcombat
+    version: ">=1.0.0 <2.0.0"
+    required: true

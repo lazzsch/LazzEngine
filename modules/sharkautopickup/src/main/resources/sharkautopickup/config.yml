@@ -1,0 +1,14 @@
+debug: false
+
+features:
+  pickup-enabled: true
+  sell-enabled: true
+
+pickup:
+  blacklist:
+    - SPAWNER
+    - name:&6Picareta Lendaria
+    - name:&cItem de Evento
+    - lore:&7Item especial
+    - lore:&cNao pode vender
+    - regex:.*_ORE

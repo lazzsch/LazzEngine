@@ -1,0 +1,49 @@
+debug: false
+verbose: true
+scan:
+  mode: GLOBAL
+  global-percentage: 50
+  chunk-area: 2
+  removals-per-area: 1
+  chunks-per-tick: 4
+  worlds: []
+  disabled-worlds: []
+  mob-percentages:
+    BLAZE: 0
+    BOGGED: 0
+    BREEZE: 0
+    CAVE_SPIDER: 0
+    CREEPER: 0
+    DROWNED: 0
+    ELDER_GUARDIAN: 0
+    ENDERMITE: 0
+    EVOKER: 0
+    GHAST: 0
+    GUARDIAN: 0
+    HOGLIN: 0
+    HUSK: 0
+    ILLUSIONER: 0
+    MAGMA_CUBE: 0
+    PIGLIN: 0
+    PIGLIN_BRUTE: 0
+    PILLAGER: 0
+    PHANTOM: 0
+    RAVAGER: 0
+    SHULKER: 0
+    SILVERFISH: 0
+    SKELETON: 0
+    SLIME: 0
+    SPIDER: 0
+    STRAY: 0
+    VEX: 0
+    VINDICATOR: 0
+    WARDEN: 0
+    WITCH: 0
+    WITHER: 0
+    WITHER_SKELETON: 0
+    ZOGLIN: 0
+    ZOMBIE: 0
+    ZOMBIE_VILLAGER: 0
+    ZOMBIFIED_PIGLIN: 0
+input:
+  timeout-seconds: 30

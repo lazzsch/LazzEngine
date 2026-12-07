@@ -1,0 +1,20 @@
+database:
+  type: file # file | mongo | mysql | memory (apenas para dev - dados não persistentes)
+
+  multi-server: false # só funciona com mongo/mysql
+
+  collections:
+    global: "users"
+    server: "fullpvp" # usado apenas em mongo/mysql - quando banco de dados são compartilhados com outros servidores.
+
+  mongo:
+    uri: "mongodb://127.0.0.1:27017"
+    database: "voxygames"
+
+  mysql:
+    url: "jdbc:mysql://localhost:3306/test"
+    user: "root"
+    password: "123"
+
+  file:
+    path: "data/"

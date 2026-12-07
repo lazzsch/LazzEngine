@@ -1,0 +1,33 @@
+restart:
+  # Ativa ou desativa o monitor automatico de reinicios.
+  enabled: true
+
+  # Lista de horarios para reinicializacao automatica (formato HH:mm)
+  times:
+    - 06:00
+    - 17:00
+
+  timing:
+    # A partir de quantos segundos antes do restart novas entradas sao bloqueadas.
+    join_lock_seconds: 60
+
+    # Quanto tempo aguardar, apos o servidor ficar vazio, antes de desligar.
+    post_empty_delay_seconds: 30
+
+  action:
+    # KICK = remove jogadores do servidor.
+    # LOBBY = envia os jogadores para uma lista de lobbys em rotacao.
+    mode: "KICK"
+
+    # Lista de servidores de lobby para alternar entre eles.
+    lobby_servers:
+      - "lobby1"
+      - "lobby2"
+
+    # Tempo maximo para concluir o envio ao lobby antes de cair para kick.
+    lobby_transfer_timeout_seconds: 10
+
+  # Sons tocados nos avisos
+  sounds:
+    warning: "NOTE_PLING"
+    restart: "WITHER_SHOOT"

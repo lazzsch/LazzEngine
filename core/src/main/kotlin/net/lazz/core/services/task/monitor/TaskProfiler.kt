@@ -30,5 +30,9 @@ class TaskProfiler {
 
     fun snapshot(): Map<String, Stats> = stats
 
+    fun remove(name: String) {
+        stats.remove(name)
+    }
+
     fun clear() = stats.clear()
 }

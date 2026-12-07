@@ -15,7 +15,7 @@ class ServiceContainer(
     }
 
     override fun get(type: KClass<*>): Any {
-        return local[type] ?: globalRegistry.get(type)
+        return local[type] ?: globalRegistry[type]
     }
 
     override fun has(type: KClass<*>): Boolean {
@@ -28,5 +28,9 @@ class ServiceContainer(
 
     fun getAll(): Map<KClass<*>, Any> {
         return local
+    }
+
+    override fun clear() {
+        local.clear()
     }
 }

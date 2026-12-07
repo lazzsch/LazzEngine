@@ -1,0 +1,7 @@
+id: voxyholograms
+name: VoxyHolograms
+main: net.lazz.modules.voxyholograms.VoxyHologramsModule
+package: net.lazz.modules.voxyholograms
+version: ${projectVersion}
+pluginDepends:
+  - PacketEvents

@@ -1,23 +1,22 @@
 package net.lazz.modules.otherexample
 
+import net.lazz.core.Core
 import net.lazz.core.services.module.AbstractModule
-import net.lazz.core.services.module.service.annotation.Depend
-import org.bukkit.plugin.java.JavaPlugin
+import net.lazz.core.services.module.service.annotation.ModuleSoftDepend
 
-@Depend("MoneyexampleService")
+@ModuleSoftDepend("moneyexample")
 class OtherexampleModule(
-    plugin: JavaPlugin
+    plugin: Core
 ) : AbstractModule(
     plugin = plugin,
     id = "otherexample"
 ) {
 
     override fun onEnable() {
-        plugin.logger.info("[Otherexample] Module activated")
+        registerCommands(OtherexampleCommand())
     }
 
     override fun onDisable() {
         super.onDisable()
-        plugin.logger.info("[Otherexample] Module deactivated")
     }
 }

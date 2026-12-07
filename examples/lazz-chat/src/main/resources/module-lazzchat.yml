@@ -1,0 +1,5 @@
+id: lazzchat
+name: LazzChat
+main: net.lazz.examples.chat.LazzChatModule
+package: net.lazz.examples.chat
+version: ${projectVersion}

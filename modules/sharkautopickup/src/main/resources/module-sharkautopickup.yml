@@ -1,0 +1,10 @@
+id: sharkautopickup
+name: Sharkautopickup
+main: net.lazz.modules.sharkautopickup.SharkautopickupModule
+package: net.lazz.modules.sharkautopickup
+version: ${projectVersion}
+pluginDepends:
+  - Vault
+  - AdvancedEnchantments
+  - RoseStacker
+  - ShopGUIPlus

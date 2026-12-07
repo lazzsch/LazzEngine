@@ -1,17 +1,27 @@
 package net.lazz.core.services.module.command
 
-import net.lazz.core.services.module.ModuleManager
+import net.lazz.core.services.language.CoreMessageResolver
+import net.lazz.core.services.module.ModulePermissions
+import net.lazz.core.services.module.ModuleService
+import net.lazz.core.services.module.data.ModuleActionResult
 import net.lazz.core.services.module.menu.ModuleMenu
+import net.lazz.core.services.module.runtime.ReloadStrategy
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import java.util.concurrent.CompletableFuture
 
 class ModuleCommand(
-    private val moduleManager: ModuleManager
+    private val moduleService: ModuleService
 ) : CommandExecutor {
 
-    private val menu = ModuleMenu(moduleManager)
+    private val menu by lazy { ModuleMenu(moduleService.plugin) }
+    private val messages = CoreMessageResolver(moduleService.plugin)
+
+    companion object {
+        const val PERMISSION = "lazzengine.modules"
+    }
 
     override fun onCommand(
         sender: CommandSender,
@@ -19,11 +29,19 @@ class ModuleCommand(
         label: String,
         args: Array<String>
     ): Boolean {
+        if (!hasPermission(sender)) {
+            return true
+        }
 
-        if (args.isEmpty()) {
+        val effectiveArgs = if (args.firstOrNull()?.equals("modules", ignoreCase = true) == true) {
+            args.drop(1).toTypedArray()
+        } else {
+            args
+        }
 
+        if (effectiveArgs.isEmpty()) {
             if (sender !is Player) {
-                sender.sendMessage("§cApenas jogadores podem abrir o menu.")
+                sender.sendMessage(messages.get(sender, "module.command.player_only"))
                 return true
             }
 
@@ -31,69 +49,286 @@ class ModuleCommand(
             return true
         }
 
-        when (args[0].lowercase()) {
+        when (effectiveArgs[0].lowercase()) {
+            "enable" -> handleAction(
+                sender = sender,
+                module = effectiveArgs.getOrNull(1),
+                usageKey = "module.command.usage.enable",
+                progressKey = "module.command.progress.enable",
+                errorKey = "module.command.error.enable",
+                requiredPermission = ModulePermissions.ENABLE,
+                action = { moduleService.enableCheckedAsync(it) }
+            )
 
-            "enable" -> {
-                val module = args.getOrNull(1)
-                    ?: return sender.sendMessage("§cUse: /lm enable <module>").let { true }
-
-                moduleManager.enable(module)
-            }
-
-            "disable" -> {
-                val module = args.getOrNull(1)
-                    ?: return sender.sendMessage("§cUse: /lm disable <module>").let { true }
-
-                moduleManager.disable(module)
-            }
+            "disable" -> handleAction(
+                sender = sender,
+                module = effectiveArgs.getOrNull(1),
+                usageKey = "module.command.usage.disable",
+                progressKey = "module.command.progress.disable",
+                errorKey = "module.command.error.disable",
+                requiredPermission = ModulePermissions.DISABLE,
+                action = { moduleService.disableCheckedAsync(it) }
+            )
 
             "reload" -> {
-                val module = args.getOrNull(1)
-                    ?: return sender.sendMessage("§cUse: /lm reload <module>").let { true }
+                val moduleId = effectiveArgs.getOrNull(1)
+                val strategy = parseStrategy(effectiveArgs.getOrNull(2))
 
-                moduleManager.reload(module)
+                handleAction(
+                    sender = sender,
+                    module = moduleId,
+                    usageKey = "module.command.usage.reload",
+                    progressKey = "module.command.progress.reload",
+                    errorKey = "module.command.error.reload",
+                    requiredPermission = ModulePermissions.RELOAD,
+                    action = { moduleService.reloadCheckedAsync(it, strategy) }
+                )
             }
 
-            "load" -> {
-                val module = args.getOrNull(1)
-                    ?: return sender.sendMessage("§cUse: /lm load <module>").let { true }
+            "load" -> handleAction(
+                sender = sender,
+                module = effectiveArgs.getOrNull(1),
+                usageKey = "module.command.usage.load",
+                progressKey = "module.command.progress.load",
+                errorKey = "module.command.error.load",
+                requiredPermission = ModulePermissions.LOAD,
+                action = { moduleService.loadModuleAsync(it) }
+            )
 
-                moduleManager.loadModule(module)
-            }
+            "unload" -> handleAction(
+                sender = sender,
+                module = effectiveArgs.getOrNull(1),
+                usageKey = "module.command.usage.unload",
+                progressKey = "module.command.progress.unload",
+                errorKey = "module.command.error.unload",
+                requiredPermission = ModulePermissions.UNLOAD,
+                action = { moduleService.unloadModuleAsync(it) }
+            )
 
-            "list" -> {
-                sender.sendMessage("§eMódulos:")
-                moduleManager.getFormattedList().forEach {
-                    sender.sendMessage(" $it")
-                }
-            }
+            "update" -> handleAction(
+                sender = sender,
+                module = effectiveArgs.getOrNull(1),
+                usageKey = "module.command.usage.update",
+                progressKey = "module.command.progress.update",
+                errorKey = "module.command.error.update",
+                requiredPermission = ModulePermissions.UPDATE,
+                action = { moduleService.updateModuleAsync(it) }
+            )
 
-            "info" -> {
-                val module = args.getOrNull(1)
-                    ?: return sender.sendMessage("§cUse: /lm info <module>").let { true }
+            "rollback" -> handleAction(
+                sender = sender,
+                module = effectiveArgs.getOrNull(1),
+                usageKey = "module.command.usage.rollback",
+                progressKey = "module.command.progress.rollback",
+                errorKey = "module.command.error.rollback",
+                requiredPermission = ModulePermissions.ROLLBACK,
+                action = { moduleService.rollbackModuleAsync(it) }
+            )
 
-                val desc = moduleManager.getDescription(module)
-
-                if (desc == null) {
-                    sender.sendMessage("§cModulo nao encontrado.")
+            "reload-plan" -> {
+                val moduleId = effectiveArgs.getOrNull(1) ?: run {
+                    sender.sendMessage(messages.get(sender, "module.command.usage.reload_plan"))
                     return true
                 }
 
-                val status = if (moduleManager.isEnabled(module)) "§aATIVO" else "§cDESATIVADO"
+                if (!hasActionPermission(sender, ModulePermissions.RELOAD)) return true
 
-                sender.sendMessage("§eInformações do módulo:")
-                sender.sendMessage(" §7Nome: §f${desc.name}")
-                sender.sendMessage(" §7ID: §f${desc.id}")
-                sender.sendMessage(" §7Versão: §b${desc.version}")
-                sender.sendMessage(" §7Status: $status")
+                sendReport(sender, moduleService.reloadPlanReport(moduleId, parseStrategy(effectiveArgs.getOrNull(2))))
             }
 
+            "dependencies" -> {
+                val moduleId = effectiveArgs.getOrNull(1) ?: run {
+                    sender.sendMessage(messages.get(sender, "module.command.usage.dependencies"))
+                    return true
+                }
+
+                if (!hasActionPermission(sender, ModulePermissions.INFO)) return true
+
+                sendReport(sender, moduleService.dependenciesReport(moduleId))
+            }
+
+            "diagnose" -> {
+                val moduleId = effectiveArgs.getOrNull(1) ?: run {
+                    sender.sendMessage(messages.get(sender, "module.command.usage.diagnose"))
+                    return true
+                }
+
+                if (!hasActionPermission(sender, ModulePermissions.INFO)) return true
+
+                sendReport(sender, moduleService.diagnose(moduleId))
+            }
+
+            "health" -> {
+                if (!hasActionPermission(sender, ModulePermissions.INFO)) return true
+                sendReport(sender, moduleService.healthReport())
+            }
+
+            "list" -> sendList(sender)
+            "info" -> sendInfo(sender, effectiveArgs.getOrNull(1))
+
             else -> {
-                sender.sendMessage("§cSubcomando inválido.")
-                sender.sendMessage("§7Use: /lm <enable|disable|reload|load|info|list>")
+                sender.sendMessage(messages.get(sender, "module.command.invalid"))
+                sender.sendMessage(messages.get(sender, "module.command.usage.summary"))
             }
         }
 
         return true
+    }
+
+    private fun parseStrategy(value: String?): ReloadStrategy {
+        return when (value?.trim()?.uppercase()) {
+            "ISOLATED" -> ReloadStrategy.ISOLATED
+            else -> ReloadStrategy.SAFE
+        }
+    }
+
+    private fun sendReport(sender: CommandSender, report: String) {
+        report.lineSequence()
+            .forEach { line ->
+                if (line.isNotBlank()) sender.sendMessage(line)
+            }
+    }
+
+    private fun hasPermission(sender: CommandSender): Boolean {
+        if (ModulePermissions.allows(sender, PERMISSION)) {
+            return true
+        }
+
+        sender.sendMessage(
+            messages.get(
+                sender,
+                "command.no_permission",
+                "permission" to PERMISSION,
+                "command" to "lm"
+            )
+        )
+        return false
+    }
+
+    private fun handleAction(
+        sender: CommandSender,
+        module: String?,
+        usageKey: String,
+        progressKey: String,
+        errorKey: String,
+        requiredPermission: String,
+        action: (String) -> CompletableFuture<ModuleActionResult>
+    ) {
+        val moduleId = module ?: run {
+            sender.sendMessage(messages.get(sender, usageKey))
+            return
+        }
+
+        if (!hasActionPermission(sender, requiredPermission)) {
+            return
+        }
+
+        sender.sendMessage(messages.get(sender, progressKey, "module" to moduleId))
+
+        action(moduleId).whenComplete { result, ex ->
+            moduleService.plugin.server.scheduler.runTask(moduleService.plugin, Runnable {
+                if (ex != null) {
+                    sender.sendMessage(
+                        messages.get(
+                            sender,
+                            errorKey,
+                            "module" to moduleId,
+                            "reason" to (ex.message ?: "internal error")
+                        )
+                    )
+                    ex.printStackTrace()
+                    return@Runnable
+                }
+
+                if (result == null) {
+                    sender.sendMessage(
+                        messages.get(
+                            sender,
+                            errorKey,
+                            "module" to moduleId,
+                            "reason" to "empty result"
+                        )
+                    )
+                    return@Runnable
+                }
+
+                sender.sendMessage(messages.resolve(sender, result))
+            })
+        }
+    }
+
+    private fun sendList(sender: CommandSender) {
+        val modules = moduleService.getModules().sortedBy { it.id.lowercase() }
+
+        sender.sendMessage(messages.get(sender, "module.command.list.header"))
+
+        if (modules.isEmpty()) {
+            sender.sendMessage(messages.get(sender, "module.command.list.empty"))
+            return
+        }
+
+        modules.forEach { module ->
+            sender.sendMessage(
+                messages.get(
+                    sender,
+                    "module.command.list.entry",
+                    "module" to module.id,
+                    "version" to module.version,
+                    "status" to statusText(sender, module.enabled)
+                )
+            )
+        }
+    }
+
+    private fun sendInfo(sender: CommandSender, module: String?) {
+        val moduleId = module ?: run {
+            sender.sendMessage(messages.get(sender, "module.command.usage.info"))
+            return
+        }
+
+        if (!hasActionPermission(sender, ModulePermissions.INFO)) {
+            return
+        }
+
+        val desc = moduleService.getDescription(moduleId)
+
+        if (desc == null) {
+            sender.sendMessage(messages.get(sender, "module.command.info.not_found", "module" to moduleId))
+            return
+        }
+
+        sender.sendMessage(messages.get(sender, "module.command.info.header"))
+        sender.sendMessage(messages.get(sender, "module.command.info.name", "value" to desc.name))
+        sender.sendMessage(messages.get(sender, "module.command.info.id", "value" to desc.id))
+        sender.sendMessage(messages.get(sender, "module.command.info.version", "value" to desc.version))
+        sender.sendMessage(
+            messages.get(
+                sender,
+                "module.command.info.status",
+                "value" to statusText(sender, moduleService.isEnabled(moduleId))
+            )
+        )
+    }
+
+    private fun statusText(sender: CommandSender, enabled: Boolean): String {
+        return messages.get(
+            sender,
+            if (enabled) "module.shared.status.active" else "module.shared.status.disabled"
+        )
+    }
+
+    private fun hasActionPermission(sender: CommandSender, permission: String): Boolean {
+        if (ModulePermissions.allows(sender, permission)) {
+            return true
+        }
+
+        sender.sendMessage(
+            messages.get(
+                sender,
+                "module.shared.no_permission",
+                "permission" to permission
+            )
+        )
+        return false
     }
 }

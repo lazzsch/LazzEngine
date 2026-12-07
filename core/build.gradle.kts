@@ -1,21 +1,94 @@
-// ================= CORE build.gradle.kts =================
-
 import org.gradle.api.file.DuplicatesStrategy
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+
+plugins {
+    id("com.gradleup.shadow") version "9.4.1"
+}
+
+repositories {
+    mavenCentral()
+    maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://repo.codemc.org/repository/maven-public/")
+    maven("https://repo.codemc.io/repository/maven-releases/")
+}
+
+dependencies {
+    implementation(project(":api"))
+    implementation("com.github.siom79.japicmp:japicmp:0.26.5")
+    implementation("dev.jorel:commandapi-paper-shade:12.1.0")
+    compileOnly("com.github.retrooper:packetevents-spigot:2.11.2") {
+        exclude(group = "org.bukkit", module = "bukkit")
+        exclude(group = "org.spigotmc", module = "spigot-api")
+    }
+
+    testImplementation(kotlin("test-junit5"))
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    testLogging {
+        events("passed", "skipped", "failed")
+        showStandardStreams = true
+    }
+    listOf("lazz.stress", "lazz.gc.test").forEach { property ->
+        System.getProperty(property)?.let { systemProperty(property, it) }
+    }
+}
 
 tasks.jar {
+    enabled = false
+}
+
+tasks.shadowJar {
+
+    archiveClassifier.set("")
+
+    mergeServiceFiles()
+
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
+    relocate("dev.jorel.commandapi", "net.lazz.shaded.commandapi")
+    relocate("com.mongodb", "net.lazz.shaded.mongodb")
+    relocate("com.maxmind", "net.lazz.shaded.maxmind")
+    relocate("com.fasterxml.jackson", "net.lazz.shaded.jackson")
+    relocate("japicmp", "net.lazz.shaded.japicmp")
+    relocate("javassist", "net.lazz.shaded.javassist")
+
+    exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+}
+
+/**
+ * Explicitly non-production artifact for the isolated Paper integration environment.
+ * It does not relax the production=false guard on build/jar/shadowJar; it is never
+ * written to the plugin distribution directory and is named for tests only.
+ */
+val integrationTestJar by tasks.registering(ShadowJar::class) {
+    group = "verification"
+    description = "Non-production LazzEngine jar for isolated Paper integration tests"
+
+    archiveFileName.set("LazzEngine-integration.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("integration-test"))
+
     from(sourceSets.main.get().output)
+    configurations.set(setOf(project.configurations.getByName("runtimeClasspath")))
 
-    from({
-        configurations.runtimeClasspath.get()
-            .filter { it.name.endsWith(".jar") }
-            .map { zipTree(it) }
-    }) {
-        exclude("META-INF/**")
-    }
+    mergeServiceFiles()
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
-    from("src/main/resources") {
-        include("modules/**")
-    }
+    relocate("dev.jorel.commandapi", "net.lazz.shaded.commandapi")
+    relocate("com.mongodb", "net.lazz.shaded.mongodb")
+    relocate("com.maxmind", "net.lazz.shaded.maxmind")
+    relocate("com.fasterxml.jackson", "net.lazz.shaded.jackson")
+    relocate("japicmp", "net.lazz.shaded.japicmp")
+    relocate("javassist", "net.lazz.shaded.javassist")
+
+    exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+
+    dependsOn(tasks.named("classes"))
+}
+
+tasks.build {
+    dependsOn(tasks.shadowJar)
 }

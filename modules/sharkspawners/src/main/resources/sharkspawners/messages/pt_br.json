@@ -1,0 +1,380 @@
+{
+  "config_button": {
+    "name": "&bConfiguracao de spawners",
+    "lore": [
+      "&7Debug: {debug}",
+      "&7Verbose: {verbose}",
+      "&7Modo: {mode}",
+      "&7Global: {global}",
+      "&7Area: {area}",
+      "&7Remocoes por area: {removals}",
+      "&7Mundos: {worlds}",
+      "&7Monstros: {mobs}",
+      "",
+      "&eClique para abrir o painel"
+    ],
+    "state": {
+      "enabled": "&aAtivado",
+      "disabled": "&cDesativado"
+    },
+    "mode": {
+      "global": "&eGlobal",
+      "per_mob": "&bPor mob"
+    }
+  },
+  "config_menu": {
+    "title": "&8Configurações",
+    "state": {
+      "enabled": "&aAtivado",
+      "disabled": "&cDesativado"
+    },
+    "status": {
+      "name": "&bResumo",
+      "lore": [
+        "&7Debug: {debug}",
+        "&7Verbose: {verbose}",
+        "&7Modo: {mode}",
+        "&7Global: {global}",
+        "&7Area de remocao: {area}",
+        "&7Remocoes por area: &f{removals}",
+        "&7Mundos na lista: &f{worlds}",
+        "&7Tipos de monstros: &f{mobs}",
+        "",
+        "&eUse os botoes abaixo para ajustar"
+      ]
+    },
+    "debug": {
+      "name": "&bDebug",
+      "lore": {
+        "enabled": [
+          "&7Estado: {state}",
+          "&7Exibe detalhes extras no console."
+        ],
+        "disabled": [
+          "&7Estado: {state}",
+          "&7Ative para ver detalhes extras no console."
+        ]
+      }
+    },
+    "verbose": {
+      "name": "&aVerbose",
+      "lore": {
+        "enabled": [
+          "&7Estado: {state}",
+          "&7Mostra os logs normais do servico."
+        ],
+        "disabled": [
+          "&7Estado: {state}",
+          "&7Ative para ver os logs normais do servico."
+        ]
+      }
+    },
+    "reload_config": {
+      "name": "&eRecarregar config",
+      "lore": [
+        "&7Recarrega o &fconfig.yml&7 do modulo.",
+        "&7Use &fSHIFT+clique&7 para executar."
+      ]
+    },
+    "reload_languages": {
+      "name": "&6Recarregar idiomas",
+      "lore": [
+        "&7Recarrega os arquivos de linguagem do modulo.",
+        "&7Use &fSHIFT+clique&7 para executar."
+      ]
+    },
+    "mode": {
+      "name": "&dModo de remocao",
+      "lore": [
+        "&7Modo atual: &f{mode}",
+        "&7Clique para alternar entre global e por mob."
+      ],
+      "global": "&eGlobal",
+      "per_mob": "&bPor mob"
+    },
+    "global": {
+      "name": "&cPorcentagem global",
+      "lore": [
+        "&7Valor atual: &f{value}",
+        "&7Clique esquerdo: +1",
+        "&7Clique direito: -1",
+        "&7Shift: ajusta em 10"
+      ]
+    },
+    "worlds": {
+      "name": "&2Mundos",
+      "lore": [
+        "&7Mundos configurados: &f{count}",
+        "&7Clique para abrir o gerenciador."
+      ]
+    },
+    "mobs": {
+      "name": "&5Monstros",
+      "lore": [
+        "&7Tipos suportados: &f{count}",
+        "&7Clique para abrir a lista de mobs."
+      ]
+    },
+    "messages": {
+      "debug_enabled": "&aDebug ativado.",
+      "debug_disabled": "&cDebug desativado.",
+      "verbose_enabled": "&aVerbose ativado.",
+      "verbose_disabled": "&cVerbose desativado.",
+      "config_reloading": "&eRecarregando config...",
+      "config_reload_success": "&aConfig recarregada com sucesso.",
+      "lang_reloading": "&eRecarregando idiomas...",
+      "lang_reload_success": "&aIdiomas recarregados com sucesso.",
+      "shift_required": "&eUse &fSHIFT+clique &epara executar esta acao.",
+      "mode_global": "&eModo alterado para &fGLOBAL&e.",
+      "mode_per_mob": "&bModo alterado para &fPOR MOB&b.",
+      "global_changed": "&aPorcentagem global atualizada para &f{value}&a.",
+      "area_changed": "&aArea de remocao atualizada para &f{area}&a.",
+      "removals_changed": "&aQuantidade por area atualizada para &f{value}&a."
+    },
+    "area": {
+      "name": "&3Area de remocao",
+      "lore": [
+        "&7Tamanho atual: &f{area}",
+        "&7Clique esquerdo: +1",
+        "&7Clique direito: -1",
+        "&7Shift: +2 / -2",
+        "&7Aplica o scan em um quadrado de chunks."
+      ]
+    },
+    "removals": {
+      "name": "&6Remocoes por area",
+      "lore": [
+        "&7Valor atual: &f{value}",
+        "&7Clique esquerdo: +1",
+        "&7Clique direito: -1",
+        "&7Shift: +4 / -4",
+        "&7Define quantos spawners o scan tenta remover por tipo na area.",
+        "&7Sempre deixa pelo menos 1 spawner daquele tipo."
+      ]
+    }
+  },
+  "input": {
+    "messages": {
+      "cancelled": "&eEntrada cancelada.",
+      "timeout": "&cTempo esgotado. Tente novamente."
+    }
+  },
+  "worlds_menu": {
+    "title": "&8Mundos",
+    "state": {
+      "loaded": "&aCarregado",
+      "unloaded": "&7Nao carregado"
+    },
+    "none": {
+      "name": "&cNenhum mundo configurado",
+      "lore": [
+        "&7Nenhum mundo foi configurado ainda.",
+        "&7Use o botao de adicionar para cadastrar um nome."
+      ]
+    },
+    "add": {
+      "name": "&aAdicionar mundo",
+      "lore": [
+        "&7Clique para cadastrar um mundo novo.",
+        "&7Funciona mesmo se o mundo ainda nao existir.",
+        "&7Depois digite o nome no chat."
+      ],
+      "prompt": "&eDigite o nome do mundo no chat.",
+      "invalid": "&cNome de mundo invalido.",
+      "exists": "&eO mundo &f{world} &eja esta na lista."
+    },
+    "item": {
+      "name": "&f{world}",
+      "lore": {
+        "loaded": [
+          "&7Estado: {state}",
+          "&7Mundo carregado no servidor.",
+          "&7Varredura: {scan_state}",
+          "&7Clique esquerdo: ver logs.",
+          "&7SHIFT+clique: remover o mundo da lista e dos logs."
+        ],
+        "unloaded": [
+          "&7Estado: {state}",
+          "&7Mundo ainda nao carregado.",
+          "&7Varredura: {scan_state}",
+          "&7Clique esquerdo: ver logs.",
+          "&7SHIFT+clique: remover o mundo da lista e dos logs."
+        ]
+      }
+    },
+    "scan": {
+      "enabled": "&aAtiva",
+      "disabled": "&cDesativada"
+    },
+    "messages": {
+      "added": "&aMundo &f{world} &aadicionado a lista.",
+      "removed": "&cMundo &f{world} &cremovido da lista e dos logs."
+    }
+  },
+  "world_log_menu": {
+    "title": "&8Log de remocoes - {world}",
+    "none": {
+      "name": "&cNenhuma remocao registrada",
+      "lore": [
+        "&7Ainda nao ha spawners removidos neste mundo.",
+        "&7Quando houver, eles vao aparecer aqui."
+      ]
+    },
+    "item": {
+      "name": "&f{mob}",
+      "lore": [
+        "&7Mundo: &f{world}",
+        "&7Chunk: &f[{chunk_x}, {chunk_z}]",
+        "&7Localizacao: &f({block_x}, {block_y}, {block_z})",
+        "&7Registrado em: &f{time}",
+        "&eClique para teletransportar ate o local."
+      ]
+    },
+    "state": {
+      "enabled": "&aAtivada",
+      "disabled": "&cDesativada"
+    },
+    "toggle": {
+      "name": {
+        "enabled": "&cDesativar varredura",
+        "disabled": "&aAtivar varredura"
+      },
+      "lore": {
+        "enabled": [
+          "&7Estado: {state}",
+          "&7Clique para desativar a varredura deste mundo."
+        ],
+        "disabled": [
+          "&7Estado: {state}",
+          "&7Clique para ativar a varredura deste mundo."
+        ]
+      }
+    },
+    "messages": {
+      "enabled": "&aVarredura do mundo &f{world} &aativada.",
+      "disabled": "&cVarredura do mundo &f{world} &cdesativada.",
+      "teleported": "&aTeleportado para &f{world}&a em &f{x}, {y}, {z}&a.",
+      "world_unavailable": "&cO mundo &f{world} &cnao esta carregado.",
+      "teleport_failed": "&cNao foi possivel teleportar para &f{world}&c."
+    }
+  },
+  "mobs_menu": {
+    "title": "&8Monstros",
+    "state": {
+      "enabled": "&aConfigurado",
+      "disabled": "&cSem ajuste"
+    },
+    "none": {
+      "name": "&cNenhum tipo suportado",
+      "lore": [
+        "&7Nenhum tipo de monstro foi encontrado."
+      ]
+    },
+    "add": {
+      "name": "&aAdicionar mob",
+      "lore": [
+        "&7Clique para buscar/adicionar um mob pelo nome.",
+        "&7Depois digite o EntityType no chat.",
+        "&7Exemplo: ZOMBIE, SKELETON, WITHER_SKELETON."
+      ],
+      "prompt": "&eDigite o nome do mob no chat.",
+      "invalid": "&cMob invalido ou nao suportado.",
+      "created": "&aMob &f{mob} &aadicionado na configuracao.",
+      "opened": "&eMob &f{mob} &eaberto para configuracao."
+    },
+    "item": {
+      "name": "&f{mob}",
+      "lore": [
+        "&7Porcentagem: &f{percentage}",
+        "&7Estado: {state}",
+        "&eClique para configurar este mob."
+      ]
+    }
+  },
+  "mob_detail": {
+    "title": "&8Monstro - {mob}",
+    "mode": {
+      "global": "&eGlobal",
+      "per_mob": "&bPor mob"
+    },
+    "info": {
+      "name": "&f{mob}",
+      "lore": [
+        "&7Tipo: &f{mob}",
+        "&7Modo atual: &f{mode}",
+        "&7Porcentagem deste mob: &f{percentage}",
+        "&7Global de referencia: &f{global}",
+        "",
+        "&eUse os botoes de ajuste abaixo"
+      ]
+    },
+    "adjust": {
+      "minus10": {
+        "name": "&c-{step} &7{mob}"
+      },
+      "minus1": {
+        "name": "&c-{step} &7{mob}"
+      },
+      "plus1": {
+        "name": "&a+{step} &7{mob}"
+      },
+      "plus10": {
+        "name": "&a+{step} &7{mob}"
+      },
+      "lore": [
+        "&7Tipo: &f{mob}",
+        "&7Atual: &f{percentage}",
+        "&7Clique para alterar em &f{step}"
+      ]
+    }
+  },
+  "entity_types": {
+    "blaze": "Blaze",
+    "breeze": "Brisa",
+    "bogged": "Pantanoso",
+    "cave_spider": "Aranha das cavernas",
+    "creeper": "Creeper",
+    "drowned": "Afogado",
+    "elder_guardian": "Guardiao anciao",
+    "ender_dragon": "Dragao do End",
+    "enderman": "Enderman",
+    "endermite": "Endermite",
+    "evoker": "Evocador",
+    "ghast": "Ghast",
+    "giant": "Gigante",
+    "guardian": "Guardiao",
+    "hoglin": "Hoglin",
+    "husk": "Zumbi do deserto",
+    "illusioner": "Ilusionista",
+    "magma_cube": "Cubo de magma",
+    "phantom": "Fantasma",
+    "piglin": "Piglin",
+    "piglin_brute": "Piglin bruto",
+    "pillager": "Saqueador",
+    "ravager": "Devastador",
+    "shulker": "Shulker",
+    "silverfish": "Peixinho-prateado",
+    "skeleton": "Esqueleto",
+    "slime": "Slime",
+    "spider": "Aranha",
+    "stray": "Errante",
+    "vex": "Vex",
+    "vindicator": "Vingador",
+    "warden": "Sentinela",
+    "witch": "Bruxa",
+    "wither": "Wither",
+    "wither_skeleton": "Esqueleto Wither",
+    "zoglin": "Zoglin",
+    "zombie": "Zumbi",
+    "zombie_villager": "Zumbi aldeao",
+    "zombified_piglin": "Piglin zumbificado"
+  },
+  "console": {
+    "start": "Pronto: {mobs} tipos de monstros, {worlds} mundos configurados.",
+    "chunk_scanning": "Escaneando chunk {world} [{chunk_x}, {chunk_z}].",
+    "spawner_scanned": "Escaneado spawner de {mob} em {world} [{chunk_x}, {chunk_z}] ({block_x}, {block_y}, {block_z}).",
+    "spawner_removed": "Removido spawner de {mob} em {world} [{chunk_x}, {chunk_z}]. Antigo: {old}, removidos: {removed}, mantidos: {kept}. Locais: {locations}.",
+    "chunk_summary": "Chunk {world} [{chunk_x}, {chunk_z}] -> lidos {identified}, removidos {removed}, mantidos {kept}.",
+    "totals": "Resumo ({reason}) -> lidos {identified}, removidos {removed}, mantidos {kept}."
+  }
+}

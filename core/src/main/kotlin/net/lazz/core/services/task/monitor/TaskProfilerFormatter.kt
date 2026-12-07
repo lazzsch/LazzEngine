@@ -15,6 +15,7 @@ object TaskProfilerFormatter {
 
                 Triple(name, avg, maxMs)
             }
+            .filter { (_, avg, max) -> avg > 0 || max > 0 }
             .sortedByDescending { it.third } // ordenar por lag (max)
             .take(10)
             .mapIndexed { index, (name, avg, max) ->

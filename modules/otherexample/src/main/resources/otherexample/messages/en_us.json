@@ -1,0 +1,7 @@
+{
+  "command": {
+    "_comment": "Available placeholders: {command} (command name), {permission} (required permission), {seconds}/{time} (cooldown remaining)",
+    "no_permission": "&cYou do not have permission to use this command. {permission} {command}",
+    "cooldown": "&cPlease wait {seconds} seconds before using {command} again."
+  }
+}

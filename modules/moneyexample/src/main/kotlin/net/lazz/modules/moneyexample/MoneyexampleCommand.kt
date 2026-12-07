@@ -1,28 +1,35 @@
 package net.lazz.modules.moneyexample
 
-import net.lazz.core.services.module.service.command.annotation.ModuleCommand
-import org.bukkit.command.Command
-import org.bukkit.command.CommandExecutor
-import org.bukkit.command.CommandSender
+import net.lazz.core.services.module.service.command.ModuleCommandRegistry
+import net.lazz.core.services.module.service.command.command
+import net.lazz.core.services.module.service.command.`interface`.ModuleCommandExecutable
+import net.lazz.core.services.user.UserService
 import org.bukkit.entity.Player
 
-@ModuleCommand(name = "moneyexample", aliases = ["moneyexampletest"])
-class MoneyexampleCommand : CommandExecutor {
+class MoneyexampleCommand(
+    private val userService: UserService
+) : ModuleCommandExecutable {
 
-    override fun onCommand(
-        sender: CommandSender,
-        command: Command,
-        label: String,
-        args: Array<String>
-    ): Boolean {
+    override fun register(registry: ModuleCommandRegistry) {
 
-        if (sender !is Player) {
-            sender.sendMessage("only players can use this command.")
-            return true
+        registry.command("moneyexample") {
+            aliases = listOf("moneyexampletest")
+
+            executes { sender, _ ->
+
+                if (sender !is Player) {
+                    sender.sendMessage("This command can only be run by players")
+                    return@executes
+                }
+
+                val user = userService.getLoaded(sender.uniqueId)
+                if (user == null || !user.loaded) {
+                    sender.sendMessage("User not loaded!")
+                    return@executes
+                }
+
+                user.msg("moneyexample", "user_loaded", "loaded" to user.loaded)
+            }
         }
-
-        sender.sendMessage("§etest")
-
-        return true
     }
 }

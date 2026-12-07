@@ -1,12 +1,12 @@
 package net.lazz.core.services.task.executor
 
-import net.lazz.core.services.task.TaskManager
+import net.lazz.core.services.task.TaskService
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
 
 class BatchExecutor<T>(
-    private val taskManager: TaskManager,
+    private val taskService: TaskService,
     private val name: String,
     private val batchSize: Int = 50,
     private val intervalMs: Long = 50,
@@ -24,7 +24,7 @@ class BatchExecutor<T>(
     private fun start() {
         if (!running.compareAndSet(false, true)) return
 
-        taskManager.runTimerAsync(name, intervalMs.milliseconds) {
+        taskService.runTimerAsync(name, intervalMs.milliseconds) {
             process()
         }
     }
@@ -32,7 +32,7 @@ class BatchExecutor<T>(
     private fun process() {
         if (queue.isEmpty()) {
             running.set(false)
-            taskManager.cancel(name)
+            taskService.cancel(name)
             return
         }
 

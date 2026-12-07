@@ -1,0 +1,5 @@
+id: lazzmetrics
+name: LazzMetrics
+main: net.lazz.integration.metrics.MetricsModule
+package: net.lazz.integration.metrics
+version: ${projectVersion}

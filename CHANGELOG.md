@@ -1,0 +1,148 @@
+# Changelog
+
+## v2.0.0 - LazzEngine V2 modular runtime
+
+### Public API artifact
+
+- Added independent `:api` Gradle module and `libs/lazzengine-api.jar`
+  (`net.lazz:lazzengine-api:2.0.0-rc.1`).
+- API contains module lifecycle, command DSL, annotations, typed API keys, state policy,
+  `Provider`, and public contracts for the native services. It contains **no**
+  `net.lazz.core.*` implementation classes and does not depend on the Core.
+- Core implements the contracts; native services (database, file, geo, language, log,
+  module, restart, smartinventory, task, user) remain in the Core and keep their lifecycle.
+- Added `LazzEngine`, `ModuleContext`, `AbstractModule`, command adapters, service
+  adapters and an API module bridge so a module built only against `lazzengine-api` loads,
+  registers commands/listeners/resources and participates in hot reload.
+- `core-lib.jar` remains as a legacy artifact and now embeds the API classes for
+  compatibility.
+- Added `examples/lazz-api-sample`, compiled exclusively against `lazzengine-api.jar`,
+  exercising typed services, native `FileServiceApi`/`TaskServiceApi`/`UserServiceApi`,
+  commands and state restore on Paper.
+- Added explicit state policies `STRICT` / `BEST_EFFORT`, snapshot IDs, and duplicate
+  snapshot-application protection.
+
+### Runtime hardening (2026-12-03)
+
+- Upgraded CommandAPI to **12.1.0**. CommandAPI 11.2.0 fails on Paper 1.21.10 with a
+  `VerifyError` in `PaperNMS_1_21_R6`.
+- Added isolated Paper 1.21.8/1.21.10 integration harness under `integration/` and a
+  non-production `:core:integrationTestJar` task; the `production=false` guard on
+  `build`/`jar`/`shadowJar` is unchanged.
+- Fixed reload/update state planning: the post-swap plan now uses the pre-unload active
+  set, so dependents are reloaded instead of collapsing to the target only.
+- Replaced the reload `ReentrantLock` with a `Semaphore(1)` (acquire/release may occur on
+  different threads) and removed the lifecycle lock from the whole reload transaction to
+  avoid a main-thread/async deadlock.
+- Added `ThreadLocal` reload-main context so batched main-thread enable/state restore is
+  allowed while unrelated main-thread lifecycle commands remain rejected.
+- Batched command removal and module enable to reduce CommandAPI/Paper datapack reloads
+  from one per module to one per phase; live reload average improved from ~4.1 s to
+  ~2.9 s for 7 modules.
+- Preserved module enable state on plugin shutdown and propagated `shutdown` /
+  `saveModuleFiles` to recursively disabled dependents (previously `modules.yml` could
+  flip to `enabled: false`).
+- Reduced `AsyncTaskManager` default pool size. `availableProcessors * 2` made
+  `ScheduledThreadPoolExecutor` create dozens of idle workers as periodic tasks
+  re-executed.
+- Marshalled `StatefulModule.restoreState` to the main thread with timeout.
+- Made unload idempotent so shutdown does not log/unload the same graph twice.
+- `onDisable` exceptions are now recorded as a module resource error and no longer hide
+  the failure; the runtime is still unloaded so a broken version can be updated away.
+- `enableAll` skips modules that failed to load instead of logging misleading
+  "Not found" errors.
+- Validated real rollback bytes by SHA-256 before/after corrupted, incompatible,
+  onLoad-failing and onEnable-failing updates.
+- Reproduced a rollback failure by corrupting the captured backup during an
+  onEnable-failing update: outcome `ROLLBACK_FAILED`, server stayed responsive, and
+  affected modules were marked `FAILED` instead of silently appearing healthy.
+- Added an activity reload scenario (force-loaded chunks, tagged entities, command
+  re-registration). Unload closes the tracked activity resource, removes the entities
+  and releases the chunk tickets; the reloaded module recreates them.
+- Added a module-owned H2 persistence demo: commit, idempotent merge, failed-transaction
+  rollback, and reload verification without replaying transactions.
+- Runtime-validated `STRICT` / `BEST_EFFORT` state policies: `STRICT` export failure
+  aborts before unload and is recorded as `FAILED`; `STRICT` restore failure triggers a
+  successful rollback (`ROLLED_BACK`) with the previous jar and a single state restore;
+  `BEST_EFFORT` logs and continues.
+- Bumped the Core version to `2.0.0-rc.1` (still `production=false`).
+- 100 live hot-reload cycles: 100/100 success, class loader count stable at 10 rows after
+  diagnostic GC, heap ~230 MB, metaspace ~137 MB, threads 51-55.
+- 1000 live hot-reload cycles: 1000/1000 success, 0 Paper ERROR lines, 9
+  `ModuleClassLoader` rows after diagnostic GC, heap 238 MB, metaspace 137 MB,
+  loaded classes 29,521, threads 55.
+
+### Added
+
+- Typed service registry with owner, version, load generation, state, dependent
+  enforcement and cooperative quiescence leases.
+- `ModuleApiProvider<T>` integration: `@ModuleAPI` services register their public
+  contract by `Class<?>` automatically.
+- Explicit dependency graph: required/optional/transitive edges, semver ranges, cycle
+  detection, duplicate-export detection, topological load/unload order.
+- Reload strategies `SAFE` and `ISOLATED`; `ISOLATED` is rejected when any dependent
+  exists.
+- Lifecycle state machine with `DISCOVERED ... FAILED` and valid-transition guards.
+- `ModuleResourceRegistry` per module, reverse close, idempotent, exception-isolated.
+- Engine-owned listeners/tasks/executors: `AbstractModule.registerListeners`,
+  `trackTask`, `trackExecutor`, `trackResource`.
+- Transactional reload: validation, backups, state snapshots, quiesce, unload reverse
+  order, load/enable forward order, verification, automatic rollback.
+- Update path with pending jar (`<id>.jar.pending`), exported API removal check and
+  best-effort binary compatibility check.
+- Manual rollback command using the latest backup.
+- Per-module `ModuleClassLoader` with explicit exported-package delegation, child-first
+  private classes, parent-first platform namespaces and duplicate-export rejection.
+- Weak/scoped reflection caches (`ClassValue`, loader-owned class cache).
+- Zip-slip/zip-bomb protection for resource extraction.
+- Admin commands: `/lazz modules list|info|load|unload|reload|update|rollback|dependencies|diagnose|reload-plan|health`.
+  `/lm` remains as an alias.
+- Diagnostics and health reports (state, generation, services, resources, loader,
+  backups, reload history).
+- Example modules: `lazz-pvp-api`, `lazz-pvp`, `lazz-combat`, `lazz-ranking`,
+  `lazz-arena`, `lazz-chat`.
+- 55 automated tests, including a real compiled-jar class identity test, 100/1000 loader
+  cycles, WeakReference GC probe and an API compatibility checker.
+- Documentation set: architecture, class loaders, hot reload, module development,
+  migration, audit, test report, benchmarks, roadmap.
+
+### Changed
+
+- One global reentrant lifecycle lock replaces per-module locks (removes lock-order
+  inversion).
+- `callSync` has a timeout and fails instead of blocking forever.
+- Descriptor parsing reads version-aware dependencies and exports using a safe YAML
+  constructor.
+- Module annotations are merged into the descriptor at scan time, so load order can use
+  `@ModuleDepend` before the module is instantiated.
+- Services are unregistered on disable/unload; typed and legacy registries are cleared.
+- `ServiceRegistry` is thread-safe.
+- Descendants and unload order are graph-based.
+- Unloaded modules remain discoverable (state `UNLOADED`) instead of disappearing from
+  the module list.
+
+### Deprecated
+
+- String-based `ModuleAPI.call` / `callAs` and `ModuleCallable` remain for compatibility.
+  New code should use typed contracts.
+
+### Fixed
+
+- Reflection caches no longer pin module class loaders.
+- Duplicate exported packages are rejected.
+- Concurrent reload/update requests are rejected instead of interleaving.
+- Main-thread commands are rejected during a reload instead of risking a deadlock.
+- Partial enable failures clear named/typed services and runtime resources.
+- Listener unregistration no longer depends only on module discipline.
+- Cooldown cleanup no longer clears unrelated commands by prefix.
+- Path traversal and zip-bomb attempts during resource extraction are blocked.
+
+### Not included
+
+- LIVE_SWAP.
+- Paper integration tests and TPS/MSPT benchmarks.
+- Database-aware rollback.
+
+## Pre-V2
+
+The pre-V2 history is preserved in git. This file had no versioned entries before V2.

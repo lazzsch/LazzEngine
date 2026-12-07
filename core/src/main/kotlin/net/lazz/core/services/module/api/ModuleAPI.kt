@@ -1,129 +1,201 @@
 package net.lazz.core.services.module.api
 
-import net.lazz.core.services.module.ModuleContext
-import net.lazz.core.services.module.ModuleManager
+import net.lazz.core.services.module.ModuleService
+import net.lazz.core.services.module.runtime.ModuleServiceRegistry
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.reflect.KClass
 
 object ModuleAPI {
 
-    private var _manager: ModuleManager? = null
+    @Volatile
+    private var _manager: ModuleService? = null
 
-    val manager: ModuleManager
-        get() = _manager ?: error("ModuleAPI não foi inicializada")
+    val manager: ModuleService
+        get() = _manager ?: throw IllegalStateException("ModuleAPI not initialized")
 
-    fun init(manager: ModuleManager) {
+    fun init(manager: ModuleService) {
         this._manager = manager
     }
 
+    /** Clears all static bridges on plugin disable (no reference may outlive the plugin). */
+    fun reset() {
+        globalApis.clear()
+        apiOwners.clear()
+        _manager = null
+    }
+
+    /** Typed service registry (V2). Prefer this over string-based lookups. */
+    fun services(): ModuleServiceRegistry = manager.typedServices
+
+    // ================= GLOBAL API REGISTRY =================
+
+    private val globalApis = ConcurrentHashMap<String, Any>()
+    private val apiOwners = ConcurrentHashMap<String, String>() // api -> moduleId
+
     private fun normalize(api: String) = api.lowercase(Locale.ROOT)
 
-    private val reflectCache = ConcurrentHashMap<Any, ReflectAPI>()
+    fun registerGlobal(api: String, instance: Any, moduleId: String) {
+        val key = normalize(api)
 
-    private fun reflectOf(instance: Any): ReflectAPI {
-        return reflectCache.computeIfAbsent(instance) {
-            ReflectAPI(it)
+        val existingOwner = apiOwners[key]
+
+        if (existingOwner != null && existingOwner != moduleId) {
+            manager.logger.warn(
+                "Global API '$api' already registered by '$existingOwner' — overriding with '$moduleId'"
+            )
+        }
+
+        globalApis[key] = instance
+        apiOwners[key] = moduleId
+
+        manager.logger.debug("[Module:$moduleId] API registered globally: $api")
+    }
+
+    fun <T : Any> registerGlobal(key: ModuleApiKey<T>, instance: T, moduleId: String) {
+        registerGlobal(key.name, instance, moduleId)
+
+        val version = manager.getDescription(moduleId)?.version ?: "0.0.0"
+        manager.typedServices.register(
+            contract = key.type,
+            instance = instance,
+            owner = moduleId,
+            version = version,
+            generation = manager.generationOf(moduleId)
+        )
+    }
+
+    fun unregisterGlobal(api: String) {
+        val key = normalize(api)
+
+        val owner = apiOwners.remove(key)
+        if (globalApis.remove(key) != null) {
+            manager.logger.debug("Global API removed: $api (owner=$owner)")
         }
     }
 
-    // ================= CONTEXT =================
+    fun unregisterAll(moduleId: String) {
 
-    fun getModule(id: String): ModuleContext? {
-        return manager.getContext(id)
+        val toRemove = apiOwners
+            .filterValues { it == moduleId }
+            .keys
+
+        toRemove.forEach { key ->
+            globalApis.remove(key)
+            apiOwners.remove(key)
+
+            manager.logger.debug("[Module:$moduleId] API removed: $key")
+        }
+
+        manager.typedServices.unregisterOwner(moduleId)
     }
 
-    fun requireModule(id: String): ModuleContext {
-        return getModule(id)
-            ?: error("Módulo '$id' não encontrado")
+    fun get(api: String): Any? {
+        return globalApis[normalize(api)]
     }
 
-    fun hasModule(id: String): Boolean {
-        return getModule(id) != null
+    fun <T : Any> get(key: ModuleApiKey<T>): T? {
+        val instance = get(key.name) ?: return null
+
+        if (!key.type.java.isInstance(instance)) {
+            throw IllegalStateException(
+                "API '${key.name}' is registered as ${instance.javaClass.name}, not ${key.type.qualifiedName}"
+            )
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        return instance as T
     }
 
-    // ================= POR NOME =================
-
-    fun get(id: String, api: String = id): Any? {
-        val context = getModule(id) ?: return null
-        return context.namedServices[normalize(api)]
+    fun require(api: String): Any {
+        return get(api)
+            ?: throw IllegalStateException("API '$api' not found")
     }
 
-    inline fun <reified T> getAs(id: String, api: String = id): T? {
-        return get(id, api) as? T
+    fun <T : Any> require(key: ModuleApiKey<T>): T {
+        return get(key)
+            ?: throw IllegalStateException("API '${key.name}' not found")
     }
 
-    fun require(id: String, api: String = id): Any {
-        return get(id, api)
-            ?: error("API '$api' do módulo '$id' não encontrada")
+    /** Typed lookup with dependent enforcement and generation checks. */
+    fun <T : Any> require(key: ModuleApiKey<T>, consumer: String): T {
+        return manager.typedServices.require(key.type, consumer)
     }
 
-    inline fun <reified T> requireAs(id: String, api: String = id): T {
-        return getAs<T>(id, api)
-            ?: error("API '$api' não é do tipo ${T::class.simpleName}")
+    fun <T : Any> getOrNull(key: ModuleApiKey<T>, consumer: String): T? {
+        return manager.typedServices.getOrNull(key.type, consumer)
     }
 
-    fun has(id: String, api: String = id): Boolean {
-        return get(id, api) != null
+    fun <T : Any, R> withLease(key: ModuleApiKey<T>, consumer: String, block: (T) -> R): R {
+        return manager.typedServices.withLease(key.type, consumer, block)
     }
 
-    // ================= POR TIPO =================
-
-    fun <T : Any> getFromModule(id: String, type: KClass<T>): T? {
-        val context = getModule(id) ?: return null
-        val registry = context.serviceRegistry
-
-        return if (registry.has(type)) {
-            type.java.cast(registry.get(type))
-        } else null
+    fun has(api: String): Boolean {
+        return get(api) != null
     }
 
-    inline fun <reified T : Any> getFromModule(id: String): T? {
-        return getFromModule(id, T::class)
+    fun has(key: ModuleApiKey<*>): Boolean {
+        return has(key.name)
     }
 
-    fun <T : Any> requireFromModule(id: String, type: KClass<T>): T {
-        return getFromModule(id, type)
-            ?: error("Service ${type.simpleName} não encontrado no módulo '$id'")
+    @Deprecated("Use ModuleApiKey<T> and the typed registry")
+    inline fun <reified T : Any> getAs(api: String): T? {
+        val instance = get(api) ?: return null
+
+        if (instance !is T) {
+            throw IllegalStateException(
+                "API '$api' is registered as ${instance.javaClass.name}, not ${T::class.qualifiedName}"
+            )
+        }
+
+        return instance
     }
 
-    inline fun <reified T : Any> requireFromModule(id: String): T {
-        return requireFromModule(id, T::class)
+    @Deprecated("Use ModuleApiKey<T> and the typed registry")
+    inline fun <reified T : Any> requireAs(api: String): T {
+        return getAs<T>(api)
+            ?: throw IllegalStateException("API '$api' not found")
     }
 
     // ================= CALL =================
 
-    fun call(id: String, method: String, vararg args: Any?): Any? {
+    @Deprecated("Use a typed API contract and ModuleAPI.require(key, consumer)")
+    fun call(api: String, method: String, vararg args: Any?): Any? {
 
-        val instance = get(id)
-            ?: throw IllegalStateException("API '$id' não encontrada")
+        val instance = get(api)
+            ?: throw IllegalStateException("API '$api' not found")
 
-        // prioridade: callable (mais rápido)
         if (instance is ModuleCallable) {
             return try {
                 instance.call(method, *args)
             } catch (e: Exception) {
                 throw RuntimeException(
-                    "Erro no ModuleCallable: $id -> $method",
+                    "Error in ModuleCallable: $api -> $method",
                     e
                 )
             }
         }
 
-        // fallback reflection
-        val reflect = reflectOf(instance)
-        return reflect.call(method, *args)
+        val reflect = ReflectAPI(instance)
+
+        return try {
+            reflect.call(method, *args)
+        } catch (ex: Exception) {
+            throw RuntimeException(
+                "Reflection call failed: $api -> $method (${ex.message})",
+                ex
+            )
+        }
     }
 
-    inline fun <reified T> callAs(id: String, method: String, vararg args: Any?): T? {
-        val result = call(id, method, *args)
+    @Deprecated("Use a typed API contract and ModuleAPI.withLease(...)")
+    inline fun <reified T> callAs(api: String, method: String, vararg args: Any?): T? {
+        val result = call(api, method, *args)
         return result as? T
     }
 
     // ================= DEBUG =================
 
-    fun listAPIs(id: String): Set<String> {
-        val context = getModule(id) ?: return emptySet()
-        return context.namedServices.keys
+    fun list(): Set<String> {
+        return globalApis.keys
     }
 }

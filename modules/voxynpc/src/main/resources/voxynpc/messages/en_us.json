@@ -1,0 +1,61 @@
+{
+  "config_button": {
+    "name": "&aSettings",
+    "lore": [
+      "&7Debug: {debug}",
+      "&7NPCs: &f{npcs}",
+      "&7State: {started}",
+      "",
+      "&eClick to open the menu"
+    ],
+    "state": {
+      "enabled": "&aEnabled",
+      "disabled": "&cDisabled"
+    }
+  },
+  "config_menu": {
+    "title": "&8&lVoxynpc &7Settings",
+    "state": {
+      "enabled": "&aEnabled",
+      "disabled": "&cDisabled"
+    },
+    "status": {
+      "name": "&aModule status",
+      "lore": [
+        "&7Debug: {debug}",
+        "&7State: {started}",
+        "&7Loaded NPCs: &f{npcs}"
+      ]
+    },
+    "debug": {
+      "name": "&bDebug",
+      "lore": {
+        "enabled": [
+          "&7Logs spawn, despawn, area, and distances",
+          "&7Current state: {state}",
+          "",
+          "&eClick to disable"
+        ],
+        "disabled": [
+          "&7Logs spawn, despawn, area, and distances",
+          "&7Current state: {state}",
+          "",
+          "&eClick to enable"
+        ]
+      }
+    },
+    "refresh": {
+      "name": "&6Recalculate visibility",
+      "lore": [
+        "&7Forces an immediate visibility recalculation",
+        "&7Uses the current distance and area settings"
+      ]
+    },
+    "messages": {
+      "debug_enabled": "&aDebug enabled.",
+      "debug_disabled": "&cDebug disabled.",
+      "refreshing": "&eRecalculating visibility...",
+      "refresh_success": "&aVisibility recalculated for &f{count}&a NPC(s)."
+    }
+  }
+}

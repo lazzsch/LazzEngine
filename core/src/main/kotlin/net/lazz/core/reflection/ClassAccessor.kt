@@ -1,34 +1,47 @@
 package net.lazz.core.reflection
 
+import net.lazz.core.services.module.runtime.ModuleClassLoader
 import java.util.concurrent.ConcurrentHashMap
 
+/**
+ * Reflection helper.
+ *
+ * V2 rule: no process-wide cache may store a `Class` loaded by a module class loader.
+ * Module-scoped lookups are cached inside [ModuleClassLoader] and die with it. The
+ * loader-independent cache only contains classes visible to the engine loader.
+ */
 object ClassAccessor {
 
-    private val classCache = ConcurrentHashMap<String, Class<*>?>()
+    private val engineClassCache = ConcurrentHashMap<String, Class<*>>()
 
     fun getClass(className: String): Class<*>? {
-        return classCache.computeIfAbsent(className) {
-            try {
-                Class.forName(className)
-            } catch (_: ClassNotFoundException) {
-                null
-            } catch (_: NoClassDefFoundError) {
-                null
-            }
+        engineClassCache[className]?.let { return it }
+
+        return try {
+            Class.forName(className).also { engineClassCache[className] = it }
+        } catch (_: ClassNotFoundException) {
+            null
+        } catch (_: NoClassDefFoundError) {
+            null
+        } catch (_: LinkageError) {
+            null
         }
     }
 
     fun getClass(className: String, classLoader: ClassLoader): Class<*>? {
-        val key = "$className@${classLoader.hashCode()}"
+        if (classLoader is ModuleClassLoader) {
+            return classLoader.cachedClass(className)
+        }
 
-        return classCache.computeIfAbsent(key) {
-            try {
-                Class.forName(className, true, classLoader)
-            } catch (_: ClassNotFoundException) {
-                null
-            } catch (_: NoClassDefFoundError) {
-                null
-            }
+        // Unknown loaders are not cached: a strong cache here would pin the loader.
+        return try {
+            Class.forName(className, true, classLoader)
+        } catch (_: ClassNotFoundException) {
+            null
+        } catch (_: NoClassDefFoundError) {
+            null
+        } catch (_: LinkageError) {
+            null
         }
     }
 
@@ -97,11 +110,18 @@ object ClassAccessor {
         return getClass(className)?.`package`?.name
     }
 
+    /** Clears only engine-loader classes; module caches are owned by their loader. */
     fun clearCache() {
-        classCache.clear()
+        engineClassCache.clear()
+    }
+
+    fun clearCache(classLoader: ClassLoader) {
+        if (classLoader is ModuleClassLoader) {
+            classLoader.clearClassCache()
+        }
     }
 
     fun getCacheSize(): Int {
-        return classCache.size
+        return engineClassCache.size
     }
 }

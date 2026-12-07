@@ -6,40 +6,209 @@ import java.io.File
 
 plugins {
     kotlin("jvm") version "2.3.20"
+    id("io.papermc.paperweight.userdev") version "2.0.0-beta.21" apply false
 }
-
 group = "net.lazz"
 
 // ===== CONFIG GLOBAL =====
 extra.apply {
     set("javaVersion", 21)
-    set("spigotVersion", "1.21.1-R0.1-SNAPSHOT")
+    set("paperVersion", "1.21.10-R0.1-SNAPSHOT")
+    // 1.21 is accepted by Paper 1.21.8 and 1.21.10. Compilation still targets 1.21.10.
     set("apiVersion", "1.21")
-    set("coreDir", "E:/Principal/Dev/clientes/joao/Minecraft_Testes - 1.21.8/plugins")
-    set("moduleDir", "E:/Principal/Dev/voxy/lazzengine/modules")
+    set("coreDir", "E:/Principal/DevMine/voxymc/Minecraft_Testes/plugins")
+    set("moduleDir", "E:/Principal/DevMine/voxymc/Minecraft_Testes/plugins/LazzEngine/modules")
 }
 
 // ===== VERSIONAMENTO =====
 
 fun getVersionFile(project: Project): File {
     val file = File(project.projectDir, "version.txt")
-    if (!file.exists()) file.writeText("0.0.1")
+    if (!file.exists()) writeVersionConfig(file, VersionConfig())
     return file
 }
 
-fun readCurrentVersion(project: Project): String {
-    return getVersionFile(project).readText().trim().ifBlank { "0.0.1" }
+data class VersionConfig(
+    val version: String = "0.0.1",
+    val production: Boolean = false
+)
+
+fun writeVersionConfig(file: File, config: VersionConfig) {
+    file.writeText(
+        """
+        version=${config.version}
+        production=${config.production}
+        """.trimIndent()
+    )
 }
 
-fun bumpPatch(version: String): String {
-    val parts = version.split(".")
-    require(parts.size >= 3) { "Versão inválida: $version" }
+fun writeVersionConfig(project: Project, config: VersionConfig) {
+    writeVersionConfig(getVersionFile(project), config)
+}
 
-    val major = parts[0].toInt()
-    val minor = parts[1].toInt()
-    val patch = parts[2].toInt()
+fun readVersionConfig(file: File): VersionConfig {
+    if (!file.exists()) {
+        val default = VersionConfig()
+        writeVersionConfig(file, default)
+        return default
+    }
 
-    return "$major.$minor.${patch + 1}"
+    val content = file.readText().trim()
+
+    if (content.isBlank()) {
+        val default = VersionConfig()
+        writeVersionConfig(file, default)
+        return default
+    }
+
+    if (!content.contains("=") && !content.contains(":")) {
+        return VersionConfig(version = content, production = false)
+    }
+
+    val values = mutableMapOf<String, String>()
+
+    content.lineSequence()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("#") }
+        .forEach { line ->
+            val separator = when {
+                line.contains("=") -> "="
+                line.contains(":") -> ":"
+                else -> null
+            } ?: return@forEach
+
+            val parts = line.split(separator, limit = 2)
+            if (parts.size != 2) return@forEach
+
+            values[parts[0].trim().lowercase()] = parts[1].trim()
+        }
+
+    val version = values["version"]
+        ?.takeIf { it.isNotBlank() }
+        ?: content.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
+        ?: "0.0.1"
+
+    val production = when (values["production"] ?: values["producion"]) {
+        "true" -> true
+        "false" -> false
+        null, "" -> false
+        else -> throw GradleException("Valor invalido para production em ${file.absolutePath}")
+    }
+
+    return VersionConfig(version = version, production = production)
+}
+
+fun readVersionConfig(project: Project): VersionConfig {
+    return readVersionConfig(getVersionFile(project))
+}
+
+fun readCurrentVersion(project: Project): String {
+    return readVersionConfig(project).version
+}
+
+fun isProductionEnabled(project: Project): Boolean {
+    return readVersionConfig(project).production
+}
+
+fun requireProductionEnabled(project: Project, taskName: String) {
+    if (!isProductionEnabled(project)) {
+        throw GradleException(
+            "Build bloqueado para ${project.path} no task $taskName: version.txt com production=false."
+        )
+    }
+}
+
+fun isProductionBlockedTask(taskName: String): Boolean {
+    return taskName in setOf(
+        "assemble",
+        "build",
+        "jar",
+        "shadowJar"
+    )
+}
+
+fun isManagedProject(project: Project): Boolean {
+    return project.path == ":core"
+}
+
+fun getProductionProjects(
+    includeCore: Boolean = true,
+    includeModules: Boolean = true
+): List<Project> {
+    return subprojects.filter { project ->
+        if (!isManagedProject(project)) return@filter false
+        if (!includeCore && project.path == ":core") return@filter false
+        if (!includeModules && project.path.startsWith(":modules:")) return@filter false
+        isProductionEnabled(project)
+    }
+}
+
+fun buildTaskPath(project: Project, taskName: String): String {
+    return "${project.path}:$taskName"
+}
+
+enum class BumpType {
+    PATCH,
+    MINOR,
+    MAJOR
+}
+
+data class SemVersion(
+    val major: Int,
+    val minor: Int,
+    val patch: Int
+) {
+    override fun toString(): String = "$major.$minor.$patch"
+}
+
+fun parseVersion(version: String): SemVersion {
+    val cleaned = version.trim().ifBlank { "0.0.1" }
+    val rawParts = cleaned.split(".")
+
+    require(rawParts.size <= 3) { "Versão inválida: $version" }
+
+    val parts = rawParts
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .toMutableList()
+
+    while (parts.size < 3) {
+        parts.add("0")
+    }
+
+    val major = parts[0].toIntOrNull()
+        ?: throw IllegalArgumentException("Versão inválida: $version")
+    val minor = parts[1].toIntOrNull()
+        ?: throw IllegalArgumentException("Versão inválida: $version")
+    val patch = parts[2].toIntOrNull()
+        ?: throw IllegalArgumentException("Versão inválida: $version")
+
+    return SemVersion(major, minor, patch)
+}
+
+fun resolveBumpType(value: String?): BumpType {
+    return when (value?.trim()?.lowercase()) {
+        null, "", "patch" -> BumpType.PATCH
+        "minor" -> BumpType.MINOR
+        "major" -> BumpType.MAJOR
+        else -> throw GradleException("Tipo de versão inválido: $value. Use patch, minor ou major.")
+    }
+}
+
+fun bumpVersion(version: String, type: BumpType): String {
+    val current = parseVersion(version)
+
+    val next = when (type) {
+        BumpType.PATCH -> when {
+            current.patch < 9 -> current.copy(patch = current.patch + 1)
+            current.minor < 9 -> current.copy(minor = current.minor + 1, patch = 0)
+            else -> current.copy(major = current.major + 1, minor = 0, patch = 0)
+        }
+        BumpType.MINOR -> current.copy(minor = current.minor + 1, patch = 0)
+        BumpType.MAJOR -> current.copy(major = current.major + 1, minor = 0, patch = 0)
+    }
+
+    return next.toString()
 }
 
 // ===== CONFIG SUBPROJECTS =====
@@ -47,78 +216,172 @@ fun bumpPatch(version: String): String {
 subprojects {
 
     if (project.path == ":modules") {
-        tasks.configureEach { enabled = false }
         return@subprojects
     }
 
-    apply(plugin = "org.jetbrains.kotlin.jvm")
+    if (project.path == ":core" || project.path.startsWith(":modules:")) {
 
-    version = readCurrentVersion(project)
+        apply(plugin = "org.jetbrains.kotlin.jvm")
 
-    repositories {
-        mavenCentral()
-        maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
-    }
+        val isCore = project.path == ":core"
 
-    extensions.configure<KotlinJvmProjectExtension> {
-        jvmToolchain(rootProject.extra["javaVersion"].toString().toInt())
-    }
+        // Mantem a versao sempre definida para tasks de build.
+        // Quando production=false, deixamos compilar para dependencias locais e bloqueamos apenas o empacotamento final.
+        project.version = readCurrentVersion(project)
 
-    tasks.withType<KotlinCompile>().configureEach {
-        compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+        if (isCore) {
+            apply(plugin = "io.papermc.paperweight.userdev")
         }
-    }
 
-    dependencies {
-        add("compileOnly", "org.spigotmc:spigot-api:${rootProject.extra["spigotVersion"]}")
-        add("implementation", "org.jetbrains.kotlin:kotlin-stdlib-jdk8")
-    }
+        repositories {
+            mavenCentral()
+            maven("https://repo.papermc.io/repository/maven-public/")
+        }
 
-    tasks.withType<Jar>().configureEach {
+        extensions.configure<KotlinJvmProjectExtension> {
+            jvmToolchain(rootProject.extra["javaVersion"].toString().toInt())
+        }
 
-        outputs.upToDateWhen { false }
-
-        archiveFileName.set(
-            when {
-                project.path == ":core" -> "${rootProject.name}-${project.version}.jar"
-                project.path.startsWith(":modules:") -> "${project.name}.jar"
-                else -> "${project.name}.jar"
+        tasks.withType<KotlinCompile>().configureEach {
+            compilerOptions {
+                jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
             }
-        )
+        }
 
-        destinationDirectory.set(
-            if (project.path == ":core") {
-                file(rootProject.extra["coreDir"] as String)
-            } else {
-                file(rootProject.extra["moduleDir"] as String)
+        tasks.matching { isProductionBlockedTask(it.name) }.configureEach {
+            doFirst {
+                requireProductionEnabled(project, name)
             }
-        )
-    }
+        }
 
-    if (project.path.startsWith(":modules:")) {
+        // ================= DEPENDÊNCIAS =================
 
         dependencies {
-            add("implementation", project(":core"))
+
+            if (isCore) {
+
+                add("paperweightDevelopmentBundle", "io.papermc.paper:dev-bundle:${rootProject.extra["paperVersion"]}")
+                add("implementation", "org.jetbrains.kotlin:kotlin-stdlib")
+
+                add("implementation", "com.maxmind.geoip2:geoip2:4.2.0")
+                add("implementation", "org.mongodb:mongodb-driver-sync:5.6.4")
+
+            } else {
+
+                val coreLib = file("${rootProject.projectDir}/libs/core-lib.jar")
+
+                if (coreLib.exists()) {
+                    add("compileOnly", files(coreLib))
+                } else {
+                    add("compileOnly", project(":core"))
+                }
+
+                // ✅ ÚNICA API PERMITIDA
+                add("compileOnly", "io.papermc.paper:paper-api:${rootProject.extra["paperVersion"]}")
+
+                add("implementation", "org.jetbrains.kotlin:kotlin-stdlib")
+            }
         }
 
-        tasks.named("compileKotlin").configure {
-            dependsOn(project(":core").tasks.named("compileKotlin"))
+        // ================= 🔥 RESOLUÇÃO GLOBAL (FIX CONFLITO) =================
+
+        configurations.all {
+
+            // ❌ REMOVE APIs CONFLITANTES
+            exclude(group = "org.bukkit", module = "bukkit")
+            exclude(group = "org.spigotmc", module = "spigot-api")
+
+            // ✅ FORÇA PAPER API
+            resolutionStrategy {
+                force("io.papermc.paper:paper-api:${rootProject.extra["paperVersion"]}")
+            }
         }
-    }
 
-    tasks.withType<ProcessResources>().configureEach {
+        // ================= JAR =================
 
-        val props = mapOf(
-            "version" to project.version.toString(),
-            "apiVersion" to rootProject.extra["apiVersion"].toString()
-        )
+        tasks.withType<Jar>().configureEach {
 
-        inputs.properties(props)
-        filteringCharset = "UTF-8"
+            dependsOn(rootProject.tasks.named("resolveAllVersions"))
 
-        filesMatching(listOf("plugin.yml", "*.yml")) {
-            expand(props)
+            outputs.upToDateWhen { false }
+
+            archiveFileName.set(
+                provider {
+                    if (isCore)
+                        "${rootProject.name}-${project.version}.jar"
+                    else
+                        "${project.name}.jar"
+                }
+            )
+
+            destinationDirectory.set(
+                if (isCore)
+                    file(rootProject.extra["coreDir"] as String)
+                else
+                    file(rootProject.extra["moduleDir"] as String)
+            )
+        }
+
+        // ================= CORE LIB =================
+
+        if (isCore) {
+
+            tasks.register<Jar>("coreLibJar") {
+
+                dependsOn("classes")
+                dependsOn(":api:classes")
+
+                archiveFileName.set("core-lib.jar")
+
+                from(sourceSets.main.get().output)
+                from(project(":api").layout.buildDirectory.dir("classes/kotlin/main"))
+
+                destinationDirectory.set(file("${rootProject.projectDir}/libs"))
+
+                doLast {
+                    println("✔ Core lib gerado em /libs/core-lib.jar")
+                }
+            }
+
+            tasks.named("build") {
+                dependsOn("coreLibJar")
+            }
+        }
+
+        // ================= DEPENDÊNCIA CORE =================
+
+        if (!isCore && project.path.startsWith(":modules:")) {
+            tasks.named("compileKotlin").configure {
+                dependsOn(":core:coreLibJar")
+            }
+        }
+
+        // ================= PROCESS RESOURCES =================
+
+        tasks.withType<ProcessResources>().configureEach {
+
+            dependsOn(rootProject.tasks.named("resolveAllVersions"))
+
+            val props = mapOf(
+                "projectVersion" to provider { project.version.toString() },
+                "apiVersion" to rootProject.extra["apiVersion"].toString()
+            )
+
+            inputs.properties(props)
+
+            filteringCharset = "UTF-8"
+
+            filesMatching(listOf("plugin.yml", "*.yml")) {
+
+                expand(
+                    mapOf(
+                        "projectVersion" to project.version.toString(),
+                        "apiVersion" to rootProject.extra["apiVersion"].toString()
+                    )
+                )
+            }
+
+            outputs.upToDateWhen { false }
         }
     }
 }
@@ -129,31 +392,68 @@ tasks.register("resolveAllVersions") {
 
     doFirst {
 
-        val noVersion = gradle.startParameter.projectProperties["v"] == "true"
-        val processed = mutableSetOf<String>()
+        val props = gradle.startParameter.projectProperties
+        val requestedTasks = gradle.startParameter.taskNames
 
-        subprojects
-            .filter { it.path.startsWith(":modules:") || it.path == ":core" }
-            .forEach { project ->
+        val skipVersion = props["skipVersion"] == "true"
+        val autoBump = props["autoBump"] == "true"
+        val bumpType = resolveBumpType(props["bumpType"])
 
-                if (processed.contains(project.path)) return@forEach
-                processed.add(project.path)
+        println("resolveAllVersions -> skipVersion=$skipVersion | autoBump=$autoBump | bumpType=$bumpType")
+        println("Tasks: $requestedTasks")
 
-                val file = getVersionFile(project)
-                val current = file.readText().trim().ifBlank { "0.0.1" }
-
-                if (noVersion) {
-                    project.version = current
-                    println("${project.name} versao mantida -> $current")
-                    return@forEach
+        val selectedProjects = subprojects
+            .filter { project ->
+                if (!isManagedProject(project)) {
+                    return@filter false
                 }
 
-                val next = bumpPatch(current)
+                val isCore = project.path == ":core"
+                val isModule = project.path.startsWith(":modules:")
 
-                file.writeText(next)
-                project.version = next
+                // build completo
+                if (requestedTasks.any { it == "build" || it == "buildModules" }) {
+                    return@filter isCore || isModule
+                }
 
-                println("${project.name} versao -> $next")
+                if (requestedTasks.any { it.contains(":core") }) {
+                    return@filter isCore
+                }
+
+                if (requestedTasks.any { it.contains(":modules:") }) {
+                    return@filter requestedTasks.any { it.contains(project.path) }
+                }
+
+                false
+            }
+        val productionProjects = selectedProjects.filter { isProductionEnabled(it) }
+        val skippedProjects = selectedProjects.filterNot { isProductionEnabled(it) }
+
+        skippedProjects.forEach { project ->
+            println("${project.name} ignorado -> production=false")
+        }
+
+        productionProjects.forEach { project ->
+                val currentConfig = readVersionConfig(project)
+                val current = currentConfig.version
+
+                when {
+                    skipVersion -> {
+                        project.version = current
+                    }
+
+                    autoBump -> {
+                        val next = bumpVersion(current, bumpType)
+                        writeVersionConfig(project, currentConfig.copy(version = next))
+                        project.version = next
+                    }
+
+                    else -> {
+                        project.version = current
+                    }
+                }
+
+                println("${project.name} versao -> ${project.version}")
             }
     }
 }
@@ -168,12 +468,19 @@ gradle.projectsEvaluated {
 
 tasks.register("buildModules") {
 
-    dependsOn(subprojects.map { it.tasks.matching { t -> t.name == "jar" } })
+    dependsOn(
+        provider {
+            getProductionProjects(includeCore = false, includeModules = true)
+                .map { buildTaskPath(it, "jar") }
+        }
+    )
 
     doLast {
+        throw GradleException(
+            "Modules are external projects now. Build them in their own Gradle project and copy the jar to plugins/LazzEngine/modules."
+        )
 
-        subprojects
-            .filter { it.path.startsWith(":modules:") }
+        getProductionProjects(includeCore = false, includeModules = true)
             .forEach { project ->
 
                 val jarTask = project.tasks.named("jar").get() as Jar
@@ -192,7 +499,8 @@ tasks.register("buildModules") {
 
 tasks.register("bumpVersion") {
     doLast {
-        val newVersion = bumpVersionHelper(project)
+        val bumpType = resolveBumpType(findProperty("bumpType")?.toString())
+        val newVersion = bumpVersionHelper(project, bumpType)
         println("Nova versao: $newVersion")
     }
 }
@@ -202,6 +510,9 @@ tasks.register("bumpVersion") {
 tasks.register("createModuleApi") {
 
     doLast {
+        throw GradleException(
+            "Modules are external projects now. Create a separate Gradle project and depend on libs/core-lib.jar. See docs/external-modules.md."
+        )
 
         val inputName = (project.findProperty("moduleName")
             ?: project.findProperty("module")
@@ -220,18 +531,52 @@ tasks.register("createModuleApi") {
         println("Criando módulo API: $moduleName")
 
         val kotlinDir = File(baseDir, "src/main/kotlin/net/lazz/modules/$pkg")
+        val messageDir = File(baseDir, "src/main/resources/$pkg/messages")
+        val configDir = File(baseDir, "src/main/resources/$pkg")
         val resourceDir = File(baseDir, "src/main/resources")
 
         kotlinDir.mkdirs()
-        resourceDir.mkdirs()
+        messageDir.mkdirs()
 
-        File(baseDir, "version.txt").writeText("0.0.1")
+        // Lang
+        File(messageDir, "en_us.json").writeText(
+            """
+            {
+              "user_loaded": "&aUser loaded successfully: {loaded}",
+              "join_message": "&eWelcome to the server, {player}!",
+              "balance": "&aYour balance: &f{amount}"
+            }
+            """.trimIndent()
+        )
+
+        File(messageDir, "pt_br.json").writeText(
+            """
+            {
+              "user_loaded": "&aUsuário carregado com sucesso: {loaded}",
+              "join_message": "&eBem-vindo ao servidor, {player}!",
+              "balance": "&aSeu saldo: &f{amount}"
+            }
+            """.trimIndent()
+        )
+
+        // config
+        File(configDir, "config.yml").writeText(
+            """
+            join-message: true
+            start-balance: 1000
+            """.trimIndent()
+        )
+
+        // version
+        writeVersionConfig(
+            File(baseDir, "version.txt"),
+            VersionConfig(version = "0.0.1", production = true)
+        )
 
         File(baseDir, "build.gradle.kts").writeText(
             """
-            dependencies {
-                implementation(project(":core"))
-            }
+            repositories {}
+            dependencies {}
             """.trimIndent()
         )
 
@@ -240,23 +585,24 @@ tasks.register("createModuleApi") {
             """
             package net.lazz.modules.$pkg
 
+            import net.lazz.core.Core
             import net.lazz.core.services.module.AbstractModule
-            import org.bukkit.plugin.java.JavaPlugin
+            import net.lazz.core.services.module.ModuleService
 
             class ${moduleName}Module(
-                plugin: JavaPlugin
+                plugin: Core,
+                private val manager: ModuleService
             ) : AbstractModule(
                 plugin = plugin,
                 id = "$pkg"
             ) {
 
                 override fun onEnable() {
-                    plugin.logger.info("[${moduleName}] Módulo ativado")
+                    manager.registerMenuButton(id, ConfigMenuButton())
                 }
-            
+
                 override fun onDisable() {
                     super.onDisable()
-                    plugin.logger.info("[${moduleName}] Módulo desativado")
                 }
             }
             """.trimIndent()
@@ -267,22 +613,39 @@ tasks.register("createModuleApi") {
             """
             package net.lazz.modules.$pkg
 
+            import net.lazz.core.services.file.FileService
             import net.lazz.core.services.module.api.ModuleCallable
             import net.lazz.core.services.module.api.annotation.ModuleAPI
+            import net.lazz.core.services.user.UserService
             import java.util.UUID
-            import java.util.concurrent.ConcurrentHashMap
 
-            @ModuleAPI("${moduleName}Service")
-            class ${moduleName}Service : ModuleCallable {
+            @ModuleAPI("${pkg}service")
+            class ${moduleName}Service(
+                private val userService: UserService,
+                private val fileService: FileService
+            ) : ModuleCallable {
 
-                private val data = ConcurrentHashMap<UUID, Int>()
+                private val config = fileService.getYaml("modules/$pkg/config.yml")
 
                 fun get(uuid: UUID): Int {
-                    return data.getOrDefault(uuid, 0)
+                    val user = userService.getLoaded(uuid) ?: return 0
+                    return user.getOrThrow<${moduleName}Data>().balance
                 }
 
                 fun add(uuid: UUID, value: Int) {
-                    data[uuid] = get(uuid) + value
+                    val user = userService.getLoaded(uuid) ?: return
+                    val money = user.getOrThrow<${moduleName}Data>()
+                    money.balance += value
+                }
+
+                fun set(uuid: UUID, value: Int) {
+                    val user = userService.getLoaded(uuid) ?: return
+                    val money = user.getOrThrow<${moduleName}Data>()
+                    money.balance = value
+                }
+
+                fun getStartBalance(): Int {
+                    return config.get().getInt("start-balance")
                 }
 
                 override fun call(method: String, vararg args: Any?): Any? {
@@ -292,8 +655,102 @@ tasks.register("createModuleApi") {
                             add(args[0] as UUID, args[1] as Int)
                             null
                         }
+                        "set" -> {
+                            set(args[0] as UUID, args[1] as Int)
+                            null
+                        }
                         else -> null
                     }
+                }
+            }
+            """.trimIndent()
+        )
+
+        // PROVIDER
+        File(kotlinDir, "${moduleName}DataProvider.kt").writeText(
+            """
+            package net.lazz.modules.$pkg
+
+            import net.lazz.core.services.file.FileService
+            import net.lazz.core.services.module.service.userdata.UserData
+            import net.lazz.core.services.user.User
+            import net.lazz.core.services.user.data.UserDataProvider
+            import net.lazz.core.services.user.repository.adapter.DataDocument
+            import java.util.UUID
+
+            data class ${moduleName}Data(
+                var balance: Int = 0
+            )
+
+            @UserData("$pkg")
+            class MoneyDataProvider(
+                fileService: FileService
+            ) : UserDataProvider<${moduleName}Data> {
+
+                private val config = fileService.getYaml("modules/$pkg/config.yml")
+
+                override fun load(
+                    uuid: UUID,
+                    global: DataDocument,
+                    server: DataDocument
+                ): ${moduleName}Data {
+
+                    val default = config.get().getInt("start-balance")
+
+                    val balance = global.getInt("$pkg.balance") ?: default
+
+                    return ${moduleName}Data(balance)
+                }
+
+                override fun save(
+                    user: User,
+                    data: ${moduleName}Data,
+                    global: DataDocument,
+                    server: DataDocument
+                ) {
+                    global.set("$pkg.balance", data.balance)
+                }
+            }
+            """.trimIndent()
+        )
+
+        // ConfigMenuButton
+        File(kotlinDir, "ConfigMenuButton.kt").writeText(
+            """
+            package net.lazz.modules.$pkg
+
+            import net.lazz.core.services.module.ModuleService
+            import net.lazz.core.services.module.menu.`interface`.ModuleMenuButton
+            import org.bukkit.Material
+            import org.bukkit.entity.Player
+            import org.bukkit.event.inventory.ClickType
+            import org.bukkit.inventory.ItemStack
+
+            class ConfigMenuButton : ModuleMenuButton {
+
+                override fun slot(): Int = 12
+
+                override fun item(player: Player, moduleId: String, manager: ModuleService): ItemStack {
+                    return ItemStack(Material.COMPARATOR).apply {
+                        val meta = itemMeta!!
+                        meta.setDisplayName("§bConfigurações")
+                        meta.lore = listOf(
+                            "§7Gerencie as configurações",
+                            "§7do módulo.",
+                            "",
+                            "§eClique para abrir"
+                        )
+                        itemMeta = meta
+                    }
+                }
+
+                override fun click(
+                    player: Player,
+                    moduleId: String,
+                    manager: ModuleService,
+                    click: ClickType
+                ) {
+                    player.sendMessage("§aAbrindo configurações do módulo §f${'$'}moduleId")
                 }
             }
             """.trimIndent()
@@ -304,30 +761,37 @@ tasks.register("createModuleApi") {
             """
             package net.lazz.modules.$pkg
 
+            import net.lazz.core.services.module.api.ModuleAPI
             import net.lazz.core.services.module.service.command.annotation.ModuleCommand
-            import org.bukkit.command.Command
-            import org.bukkit.command.CommandExecutor
+            import net.lazz.core.services.user.UserService
             import org.bukkit.command.CommandSender
             import org.bukkit.entity.Player
+            import java.util.UUID
 
-            @ModuleCommand(name = "$pkg", aliases = ["${pkg}test"])
-            class ${moduleName}Command : CommandExecutor {
+            @ModuleCommand(
+                name = "$pkg",
+                aliases = ["${pkg}test"]
+            )
+            class ${moduleName}Command(
+                private val userService: UserService
+            ) {
+                private fun get(uuid: UUID) = ModuleAPI.callAs<Int>("${pkg}service", "get", uuid) ?: 0
 
-                override fun onCommand(
-                    sender: CommandSender,
-                    command: Command,
-                    label: String,
-                    args: Array<String>
-                ): Boolean {
+                fun execute(sender: CommandSender, args: Array<String>) {
 
                     if (sender !is Player) {
-                        sender.sendMessage("Apenas jogadores.")
-                        return true
+                        sender.sendMessage("This command can only be run by players")
+                        return
                     }
 
-                    sender.sendMessage("§eteste")
+                    val user = userService.getLoaded(sender.uniqueId)
+                    if (user == null || !user.loaded) {
+                        sender.sendMessage("User not loaded!")
+                        return
+                    }
 
-                    return true
+                    user.msg("$pkg", "balance", "amount" to get(sender.uniqueId))
+                    user.msg("$pkg", "user_loaded","loaded" to user.loaded)
                 }
             }
             """.trimIndent()
@@ -337,18 +801,31 @@ tasks.register("createModuleApi") {
         File(kotlinDir, "${moduleName}Listener.kt").writeText(
             """
             package net.lazz.modules.$pkg
-        
+
+            import net.lazz.core.services.file.FileService
             import net.lazz.core.services.module.service.listener.ModuleListener
+            import net.lazz.core.services.user.UserService
             import org.bukkit.event.EventHandler
             import org.bukkit.event.Listener
             import org.bukkit.event.player.PlayerJoinEvent
-        
+
             @ModuleListener
-            class ${moduleName}Listener : Listener {
-        
+            class ${moduleName}Listener(
+                private val userService: UserService,
+                fileService: FileService
+            ) : Listener {
+
+                private val config = fileService.getYaml("modules/$pkg/config.yml")
+
                 @EventHandler
                 fun onJoin(event: PlayerJoinEvent) {
-                    event.player.sendMessage("§e[$moduleName] Bem-vindo!")
+
+                    if (!config.get().getBoolean("join-message")) return
+
+                    val user = userService.getLoaded(event.player.uniqueId)
+                    if (user == null || !user.loaded) return
+
+                    user.msg("$pkg", "join_message", "player" to event.player.name)
                 }
             }
             """.trimIndent()
@@ -361,7 +838,7 @@ tasks.register("createModuleApi") {
             name: $$moduleName
             main: net.lazz.modules.$$pkg.$${moduleName}Module
             package: net.lazz.modules.$$pkg
-            version: ${version}
+            version: ${projectVersion}
             """.trimIndent()
         )
 
@@ -372,6 +849,9 @@ tasks.register("createModuleApi") {
 tasks.register("createModuleDepend") {
 
     doLast {
+        throw GradleException(
+            "Modules are external projects now. Create a separate Gradle project and import the provider API artifact. See docs/external-modules.md."
+        )
 
         val inputName = (project.findProperty("moduleName")
             ?: project.findProperty("module")
@@ -395,13 +875,15 @@ tasks.register("createModuleDepend") {
         kotlinDir.mkdirs()
         resourceDir.mkdirs()
 
-        File(baseDir, "version.txt").writeText("0.0.1")
+        writeVersionConfig(
+            File(baseDir, "version.txt"),
+            VersionConfig(version = "0.0.1", production = true)
+        )
 
         File(baseDir, "build.gradle.kts").writeText(
             """
-            dependencies {
-                implementation(project(":core"))
-            }
+            repositories {}
+            dependencies {}
             """.trimIndent()
         )
 
@@ -410,25 +892,23 @@ tasks.register("createModuleDepend") {
             """
             package net.lazz.modules.$pkg
 
+            import net.lazz.core.Core
             import net.lazz.core.services.module.AbstractModule
-            import net.lazz.core.services.module.service.annotation.Depend
-            import org.bukkit.plugin.java.JavaPlugin
+            import net.lazz.core.services.module.service.annotation.ModuleDepend
 
-            @Depend("teste") //não esquecer de mudar para dependencia correta.
+            @ModuleDepend("idDoModule") //@ModuleSoftDepend("idDoModule")
             class ${moduleName}Module(
-                plugin: JavaPlugin
+                plugin: Core,
             ) : AbstractModule(
                 plugin = plugin,
                 id = "$pkg"
             ) {
 
                 override fun onEnable() {
-                    plugin.logger.info("[${moduleName}] Módulo ativado")
                 }
-            
+
                 override fun onDisable() {
                     super.onDisable()
-                    plugin.logger.info("[${moduleName}] Módulo desativado")
                 }
             }
             """.trimIndent()
@@ -441,39 +921,35 @@ tasks.register("createModuleDepend") {
 
             import net.lazz.core.services.module.api.ModuleAPI
             import net.lazz.core.services.module.service.command.annotation.ModuleCommand
-            import org.bukkit.command.Command
-            import org.bukkit.command.CommandExecutor
             import org.bukkit.command.CommandSender
             import org.bukkit.entity.Player
+            import java.util.UUID
 
-            @ModuleCommand(name = "$$pkg", aliases = ["$${pkg}test"])
-            class $${moduleName}Command : CommandExecutor {
+            @ModuleCommand(
+                name = "$$pkg",
+                aliases = ["$${pkg}test"]
+            )
+            class $${moduleName}Command {
 
-                override fun onCommand(
-                    sender: CommandSender,
-                    command: Command,
-                    label: String,
-                    args: Array<String>
-                ): Boolean {
+                fun execute(sender: CommandSender, args: Array<String>) {
 
                     if (sender !is Player) {
-                        sender.sendMessage("Apenas jogadores.")
-                        return true
+                        sender.sendMessage("§cApenas jogadores.")
+                        return
                     }
 
-                    val uuid = sender.uniqueId
+                    val uuid: UUID = sender.uniqueId
 
+                    // Pega valor atual
                     val value = ModuleAPI.callAs<Int>("dependencia", "get", uuid) ?: 0
-
                     sender.sendMessage("§aValor atual: $value")
 
+                    // Adiciona +50
                     ModuleAPI.call("dependencia", "add", uuid, 50)
 
-                    val after = ModuleAPI.callAs<Int>("dependencia", "get", uuid)
-
+                    // Pega valor atualizado
+                    val after = ModuleAPI.callAs<Int>("dependencia", "get", uuid) ?: 0
                     sender.sendMessage("§eDepois +50: $after")
-
-                    return true
                 }
             }
             """.trimIndent()
@@ -483,18 +959,18 @@ tasks.register("createModuleDepend") {
         File(kotlinDir, "${moduleName}Listener.kt").writeText(
             """
             package net.lazz.modules.$pkg
-        
+
             import net.lazz.core.services.module.service.listener.ModuleListener
             import org.bukkit.event.EventHandler
             import org.bukkit.event.Listener
             import org.bukkit.event.player.PlayerJoinEvent
-        
+
             @ModuleListener
             class ${moduleName}Listener : Listener {
-        
+
                 @EventHandler
                 fun onJoin(event: PlayerJoinEvent) {
-                    event.player.sendMessage("§e[$moduleName] Bem-vindo!")
+                    event.player.sendMessage("Welcome")
                 }
             }
             """.trimIndent()
@@ -507,7 +983,7 @@ tasks.register("createModuleDepend") {
             name: $$moduleName
             main: net.lazz.modules.$$pkg.$${moduleName}Module
             package: net.lazz.modules.$$pkg
-            version: ${version}
+            version: ${projectVersion}
             """.trimIndent()
         )
 
@@ -569,6 +1045,21 @@ fun choose(title: String, options: List<String>): Int {
     return ask("\nEscolha: ").toIntOrNull() ?: -1
 }
 
+fun askBumpType(default: BumpType = BumpType.PATCH): BumpType {
+    val options = listOf(
+        "PATCH (${default.name.lowercase()} padrao)",
+        "MINOR",
+        "MAJOR"
+    )
+
+    return when (choose("Tipo de versao:", options)) {
+        1 -> BumpType.PATCH
+        2 -> BumpType.MINOR
+        3 -> BumpType.MAJOR
+        else -> default
+    }
+}
+
 // ================= EXEC =================
 
 fun execTask(task: Task) {
@@ -577,13 +1068,16 @@ fun execTask(task: Task) {
 
 // ================= VERSION =================
 
-fun bumpVersionHelper(project: Project): String {
-    val file = getVersionFile(project)
+fun bumpVersionHelper(project: Project, type: BumpType = BumpType.PATCH): String {
 
-    val (maj, min, pat) = file.readText().split(".").map { it.toInt() }
-    val newVersion = "$maj.$min.${pat + 1}"
+    val config = readVersionConfig(project)
+    val current = config.version
+    val newVersion = bumpVersion(current, type)
 
-    file.writeText(newVersion)
+    writeVersionConfig(project, config.copy(version = newVersion))
+
+    println("bumpVersionHelper [$type] -> $current -> $newVersion")
+
     return newVersion
 }
 
@@ -684,6 +1178,8 @@ fun commit() {
         ?.split("/")
         ?.getOrNull(1)
 
+    val bumpType = askBumpType()
+
     // VERSION
     val projectDir = when {
         isCore -> File("core")
@@ -691,14 +1187,12 @@ fun commit() {
         else -> File(".")
     }
 
-    val versionFile = File(projectDir, "version.txt")
-    if (!versionFile.exists()) versionFile.writeText("0.0.1")
+    val projectVersionFile = File(projectDir, "version.txt")
+    val currentConfig = readVersionConfig(projectVersionFile)
+    val newVersion = bumpVersion(currentConfig.version, bumpType)
+    writeVersionConfig(projectVersionFile, currentConfig.copy(version = newVersion))
 
-    val (maj, min, pat) = versionFile.readText().split(".").map { it.toInt() }
-    val newVersion = "$maj.$min.${pat + 1}"
-    versionFile.writeText(newVersion)
-
-    println("Nova versao: $newVersion")
+    println("Nova versao [$bumpType]: $newVersion")
 
     // CHANGELOG AUTO
     val changes = selected.joinToString("\n") { "- $it" }
@@ -731,7 +1225,7 @@ fun release(project: Project) {
         return
     }
 
-    val version = coreVersionFile.readText().trim()
+    val version = readVersionConfig(coreVersionFile).version
 
     println("\nCriando release v$version\n")
 
@@ -744,6 +1238,10 @@ fun release(project: Project) {
 // ================= CREATE MODULE =================
 
 fun createModule(project: Project) {
+    println("Modulos agora sao projetos externos ao LazzEngine.")
+    println("Crie um novo projeto Gradle fora deste repositorio e use libs/core-lib.jar como compileOnly.")
+    println("Guia: docs/external-modules.md")
+    return
 
     println("Tipo de modulo:")
     println("1 - API (fornece servico)")
@@ -783,15 +1281,24 @@ fun createModule(project: Project) {
 
 fun bumpCore(project: Project) {
     val core = project.findProject(":core") ?: return
-    val version = bumpVersionHelper(core)
+    val version = bumpVersionHelper(core, askBumpType())
     println("Nova versao core: $version")
 }
 
 fun bumpModule(project: Project) {
     val name = ask("Modulo: ")
     val module = project.findProject(":modules:${name.lowercase()}") ?: return
-    val version = bumpVersionHelper(module)
+    val version = bumpVersionHelper(module, askBumpType())
     println("Nova versao modulo: $version")
+}
+
+fun requireProductionForHelper(project: Project, label: String): Boolean {
+    if (isProductionEnabled(project)) {
+        return true
+    }
+
+    println("$label ignorado: production=false em ${project.path}/version.txt")
+    return false
 }
 
 // ================= MENU =================
@@ -813,21 +1320,63 @@ fun runHelper(project: Project) {
 
         3 -> {
             val noVersion = ask("Sem versionamento? (s/n): ").lowercase() == "s"
-            val versionFlag = if (noVersion) listOf("-Pv=true") else emptyList()
+            val flags = mutableListOf<String>()
+
+            if (noVersion) {
+                flags.add("-PskipVersion=true")
+            } else {
+                flags.add("-PautoBump=true")
+                flags.add("-PbumpType=${askBumpType().name.lowercase()}")
+            }
+
+            val buildTasks = getProductionProjects(includeCore = true, includeModules = true)
+                .flatMap { project ->
+                    when (project.path) {
+                        ":core" -> listOf(buildTaskPath(project, "shadowJar"), buildTaskPath(project, "coreLibJar"))
+                        else -> listOf(buildTaskPath(project, "jar"))
+                    }
+                }
+
+            if (buildTasks.isEmpty()) {
+                println("Nenhum projeto com production=true para compilar.")
+                return
+            }
 
             runWithLoading(
                 "Build completo",
-                gradleCommand("build", "-x", "test", *versionFlag.toTypedArray())
+                gradleCommand(*buildTasks.toTypedArray(), *flags.toTypedArray())
             )
         }
 
         4 -> {
-            val noVersion = ask("Sem versionamento? (s/n): ").lowercase() == "s"
-            val versionFlag = if (noVersion) listOf("-Pv=true") else emptyList()
+            val core = project.findProject(":core") ?: return
+            val coreProduction = isProductionEnabled(core)
+
+            if (!coreProduction) {
+                println("Core com production=false: vou gerar apenas core-lib.jar para uso dos módulos.")
+            }
+
+            val noVersion = if (coreProduction) {
+                ask("Sem versionamento? (s/n): ").lowercase() == "s"
+            } else {
+                true
+            }
+
+            val flags = mutableListOf<String>()
+
+            if (noVersion) {
+                flags.add("-PskipVersion=true")
+            } else {
+                flags.add("-PautoBump=true")
+                flags.add("-PbumpType=${askBumpType().name.lowercase()}")
+            }
 
             runWithLoading(
-                "Build core",
-                gradleCommand(":core:jar", *versionFlag.toTypedArray())
+                if (coreProduction) "Build core" else "Build core lib",
+                gradleCommand(
+                    if (coreProduction) ":core:shadowJar" else ":core:coreLibJar",
+                    *flags.toTypedArray()
+                )
             )
         }
 
@@ -838,12 +1387,31 @@ fun runHelper(project: Project) {
                 return
             }
 
+            val module = project.findProject(":modules:${name.lowercase()}") ?: run {
+                println("Modulo nao encontrado: $name")
+                return
+            }
+
+            if (!requireProductionForHelper(module, "Build modulo")) return
+
             val noVersion = ask("Sem versionamento? (s/n): ").lowercase() == "s"
-            val versionFlag = if (noVersion) listOf("-Pv=true") else emptyList()
+            val flags = mutableListOf<String>()
+
+            if (noVersion) {
+                flags.add("-PskipVersion=true")
+            } else {
+                flags.add("-PautoBump=true")
+                flags.add("-PbumpType=${askBumpType().name.lowercase()}")
+            }
+
+            runWithLoading(
+                "Build core lib",
+                gradleCommand(":core:coreLibJar")
+            )
 
             runWithLoading(
                 "Build modulo $name",
-                gradleCommand(":modules:${name.lowercase()}:jar", *versionFlag.toTypedArray())
+                gradleCommand("${module.path}:jar", *flags.toTypedArray())
             )
         }
 

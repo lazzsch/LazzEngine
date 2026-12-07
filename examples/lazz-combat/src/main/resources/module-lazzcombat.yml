@@ -1,0 +1,9 @@
+id: lazzcombat
+name: LazzCombat
+main: net.lazz.examples.combat.LazzCombatModule
+package: net.lazz.examples.combat
+version: ${projectVersion}
+dependencies:
+  - name: lazzpvp
+    version: ">=1.0.0 <2.0.0"
+    required: true

@@ -1,73 +1,123 @@
 package net.lazz.core.services.task.manager
 
-import net.lazz.core.Core
+import net.lazz.core.services.task.TaskService
+import net.lazz.core.services.task.model.Task
 import net.lazz.core.services.task.monitor.TaskProfiler
+import net.lazz.core.services.task.monitor.TaskRuntimeType
 import org.bukkit.Bukkit
-import org.bukkit.scheduler.BukkitTask
 import java.util.concurrent.ConcurrentHashMap
 
 class SyncTaskManager(
-    private val plugin: Core,
-    private val profiler: TaskProfiler,
-    private val isLogging: () -> Boolean
+    private val taskService: TaskService,
+    private val profiler: TaskProfiler
 ) {
 
-    private val tasks = ConcurrentHashMap<String, BukkitTask>()
+    private val tasks = ConcurrentHashMap<String, Task>()
 
-    fun run(name: String, task: () -> Unit) {
+    fun run(name: String, profile: Boolean, task: () -> Unit) {
         cancel(name)
 
-        val bukkitTask = Bukkit.getScheduler().runTask(plugin, Runnable {
-            safeRun(name, task)
+        val managedTask = Task(name, task)
+
+        val bukkitTask = Bukkit.getScheduler().runTask(taskService.plugin, Runnable {
+            val result = safeRun(name, task, profile)
+
+            if (result.success && managedTask.isRunning()) {
+                taskService.recordTaskFinished(name, TaskRuntimeType.SYNC, result.durationMs)
+            }
+
+            if (!result.success) {
+                taskService.recordTaskFailed(name, TaskRuntimeType.SYNC, result.durationMs, result.failureReason)
+            }
+
+            managedTask.markFinished()
             tasks.remove(name)
         })
 
-        tasks[name] = bukkitTask
+        managedTask.setBukkitTask(bukkitTask)
+        tasks[name] = managedTask
+        taskService.recordTaskActive(name, TaskRuntimeType.SYNC)
     }
 
-    fun runLater(name: String, delayTicks: Long, task: () -> Unit) {
+    fun runLater(name: String, delayTicks: Long, profile: Boolean, task: () -> Unit) {
         cancel(name)
 
-        val bukkitTask = Bukkit.getScheduler().runTaskLater(plugin, Runnable {
-            safeRun(name, task)
+        val managedTask = Task(name, task)
+
+        val bukkitTask = Bukkit.getScheduler().runTaskLater(taskService.plugin, Runnable {
+            val result = safeRun(name, task, profile)
+
+            if (result.success && managedTask.isRunning()) {
+                taskService.recordTaskFinished(name, TaskRuntimeType.SYNC, result.durationMs)
+            }
+
+            if (!result.success) {
+                taskService.recordTaskFailed(name, TaskRuntimeType.SYNC, result.durationMs, result.failureReason)
+            }
+
+            managedTask.markFinished()
             tasks.remove(name)
         }, delayTicks)
 
-        tasks[name] = bukkitTask
+        managedTask.setBukkitTask(bukkitTask)
+        tasks[name] = managedTask
+        taskService.recordTaskActive(name, TaskRuntimeType.SYNC)
     }
 
-    fun runTimer(name: String, delayTicks: Long, periodTicks: Long, task: () -> Unit) {
+    fun runTimer(name: String, delayTicks: Long, periodTicks: Long, profile: Boolean, task: () -> Unit) {
         cancel(name)
 
-        val bukkitTask = Bukkit.getScheduler().runTaskTimer(plugin, Runnable {
-            safeRun(name, task)
+        val managedTask = Task(name, task)
+
+        val bukkitTask = Bukkit.getScheduler().runTaskTimer(taskService.plugin, Runnable {
+            val result = safeRun(name, task, profile)
+
+            if (!result.success) {
+                taskService.recordTaskFailed(name, TaskRuntimeType.SYNC, result.durationMs, result.failureReason)
+            }
         }, delayTicks, periodTicks)
 
-        tasks[name] = bukkitTask
+        managedTask.setBukkitTask(bukkitTask)
+        tasks[name] = managedTask
+        taskService.recordTaskActive(name, TaskRuntimeType.SYNC)
     }
 
-    private fun safeRun(name: String, task: () -> Unit) {
+    private data class ExecutionResult(
+        val durationMs: Long,
+        val success: Boolean,
+        val failureReason: String = ""
+    )
+
+    private fun safeRun(name: String, task: () -> Unit, profile: Boolean): ExecutionResult {
         val start = System.nanoTime()
+        var failure: Exception? = null
 
         try {
             task()
         } catch (e: Exception) {
-            println("§c[SyncTask ERROR] $name")
+            failure = e
+            taskService.logger.error("Â§c[SyncTask ERROR] $name")
             e.printStackTrace()
         }
 
         val duration = System.nanoTime() - start
         val ms = duration / 1_000_000
 
-        profiler.record(name, duration)
-
-        if (isLogging()) {
-            println("§7[SyncTask] $name executou em ${ms}ms")
+        if (profile) {
+            profiler.record(name, duration)
         }
+
+        taskService.logger.debug("[SyncTask] $name executed in ${ms}ms")
 
         if (ms > 50) {
-            println("§c[LAG][SYNC] $name demorou ${ms}ms")
+            taskService.logger.debug("[LAG][SYNC] $name took ${ms}ms")
         }
+
+        return ExecutionResult(
+            durationMs = ms,
+            success = failure == null,
+            failureReason = failure?.let { taskService.describeThrowable(it) }.orEmpty()
+        )
     }
 
     fun getTaskNames(): List<String> {
@@ -75,11 +125,17 @@ class SyncTaskManager(
     }
 
     fun cancel(name: String) {
-        tasks.remove(name)?.cancel()
+        tasks.remove(name)?.let {
+            it.cancel()
+            taskService.recordTaskCancelled(name, TaskRuntimeType.SYNC)
+        }
     }
 
     fun cancelAll() {
-        tasks.values.forEach { it.cancel() }
+        tasks.entries.toList().forEach { (name, task) ->
+            task.cancel()
+            taskService.recordTaskCancelled(name, TaskRuntimeType.SYNC, "bulk_cancel")
+        }
         tasks.clear()
     }
 }

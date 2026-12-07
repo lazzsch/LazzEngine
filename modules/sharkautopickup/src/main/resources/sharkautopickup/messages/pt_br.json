@@ -1,0 +1,213 @@
+{
+  "command": {
+    "no_permission": "&cVoce nao tem permissao para usar &f{command}&c.",
+    "cooldown": "&cEspere {seconds}s para usar &f{command}&c novamente."
+  },
+  "menu": {
+    "title": "&x&2&B&4&F&A&7&lS&x&2&B&5&5&A&9&lh&x&2&B&5&B&A&B&la&x&2&B&6&0&A&C&lr&x&2&B&6&6&A&E&lk &x&2&B&7&2&B&2&lC&x&2&B&7&7&B&4&lo&x&2&B&7&D&B&6&ll&x&2&B&8&3&B&7&le&x&2&B&8&9&B&9&lt&x&2&B&8&F&B&B&lo&x&2&C&9&4&B&D&lr &x&2&C&A&0&C&1&lA&x&2&C&A&6&C&2&lu&x&2&C&A&C&C&4&lt&x&2&C&B&1&C&6&lo&x&2&C&B&7&C&8&lm&x&2&C&B&D&C&A&lá&x&2&C&C&3&C&C&lt&x&2&C&C&8&C&D&li&x&2&C&C&E&C&F&lc&x&2&C&D&4&D&1&lo",
+
+    "pickup": {
+      "name": "&bᴀᴜᴛᴏ ᴄᴏʟᴇᴛᴀʀ ᴅʀᴏᴘꜱ",
+      "lore": {
+        "enabled": [
+          "&f ",
+          "&a✔ &bᴄᴏʟᴇᴛᴏʀ ᴅᴇ ᴅʀᴏᴘꜱ &aᴀᴛɪᴠᴀᴅᴏ.",
+          "&c✖ &fᴄʟɪǫᴜᴇ ᴘᴀʀᴀ &cᴅᴇꜱᴀᴛɪᴠᴀʀ",
+          "&f ",
+          "&aᴅɪꜱᴘᴏɴɪᴠᴇʟ &fᴘᴀʀᴀ ᴛᴏᴅᴏꜱ ᴏꜱ ᴠɪᴘꜱ"
+        ],
+        "disabled": [
+          "&f ",
+          "&c✖ &bᴄᴏʟᴇᴛᴏʀ ᴅᴇ ᴅʀᴏᴘꜱ &cᴅᴇꜱᴀᴛɪᴠᴀᴅᴏ",
+          "&a✔ &fᴄʟɪǫᴜᴇ ᴘᴀʀᴀ &aᴀᴛɪᴠᴀʀ",
+          "&f ",
+          "&aᴅɪꜱᴘᴏɴɪᴠᴇʟ &fᴘᴀʀᴀ ᴛᴏᴅᴏꜱ ᴏꜱ ᴠɪᴘꜱ"
+        ],
+        "feature_disabled": [
+          "&f ",
+          "&cEste recurso foi bloqueado no painel do modulo.",
+          "&7Fale com a equipe para liberar novamente."
+        ]
+      }
+    },
+
+    "sell": {
+      "name": "&eᴠᴇɴᴅᴇʀ ʙʟᴏᴄᴏꜱ ǫᴜᴇʙʀᴀᴅᴏꜱ",
+      "lore": {
+        "enabled": [
+          "&f ",
+          "&a✔ &eᴠᴇɴᴅᴀ ᴀᴜᴛᴏᴍáᴛɪᴄᴀ &aᴀᴛɪᴠᴀᴅᴀ.",
+          "&c✖ &fᴄʟɪǫᴜᴇ ᴘᴀʀᴀ &cᴅᴇꜱᴀᴛɪᴠᴀʀ",
+          "&f ",
+          "&aᴅɪꜱᴘᴏɴɪᴠᴇʟ &fᴘᴀʀᴀ &dᴋʀᴀᴋᴇɴ &fᴇ ᴀᴄɪᴍᴀ"
+        ],
+        "disabled": [
+          "&f ",
+          "&c✖ &eᴠᴇɴᴅᴀ ᴀᴜᴛᴏᴍáᴛɪᴄᴀ &cᴅᴇꜱᴀᴛɪᴠᴀᴅᴀ",
+          "&a✔ &fᴄʟɪǫᴜᴇ ᴘᴀʀᴀ &aᴀᴛɪᴠᴀʀ",
+          "&f ",
+          "&aᴅɪꜱᴘᴏɴɪᴠᴇʟ &fᴘᴀʀᴀ &dᴋʀᴀᴋᴇɴ &fᴇ ᴀᴄɪᴍᴀ"
+        ],
+        "feature_disabled": [
+          "&f ",
+          "&cO auto sell foi bloqueado no painel do modulo.",
+          "&7Ative o auto global e o sell global para liberar."
+        ]
+      }
+    },
+
+    "close": {
+      "name": "&cFechar",
+      "lore": [
+        "&7Clique para fechar o menu"
+      ]
+    },
+
+    "reload": {
+      "name": "&eRecarregar Config",
+      "lore": [
+        "&7Shift + Click para recarregar",
+        "&7Atualiza o config.yml"
+      ]
+    },
+
+    "messages": {
+      "no_permission": "&c✖ &eSeu cargo não pode fazer isso.",
+      "pickup_enabled": "&a✔ &bᴄᴏʟᴇᴛᴏʀ ᴅᴇ ᴅʀᴏᴘꜱ &aᴀᴛɪᴠᴀᴅᴏ.",
+      "pickup_disabled": "&c✖ &bᴄᴏʟᴇᴛᴏʀ ᴅᴇ ᴅʀᴏᴘꜱ &cᴅᴇꜱᴀᴛɪᴠᴀᴅᴏ",
+      "sell_enabled": "&a✔ &eᴠᴇɴᴅᴀ ᴀᴜᴛᴏᴍáᴛɪᴄᴀ &aᴀᴛɪᴠᴀᴅᴀ.",
+      "sell_disabled": "&c✖ &eᴠᴇɴᴅᴀ ᴀᴜᴛᴏᴍáᴛɪᴄᴀ &cᴅᴇꜱᴀᴛɪᴠᴀᴅᴀ.",
+      "reload_success": "&aConfig recarregada com sucesso!",
+      "reload_use_shift": "&cUse SHIFT + CLICK para recarregar",
+      "pickup_feature_disabled": "&cO uso global do auto esta desativado neste modulo.",
+      "sell_feature_disabled": "&cO uso global do sell esta desativado neste modulo."
+    }
+  },
+  "config_button": {
+    "name": "&bConfiguracoes",
+    "lore": [
+      "&7Debug: {debug}",
+      "&7Auto global: {pickup}",
+      "&7Sell global: {sell}",
+      "",
+      "&eClique para abrir o painel do modulo."
+    ],
+    "state": {
+      "enabled": "&aON",
+      "disabled": "&cOFF"
+    }
+  },
+  "config_menu": {
+    "title": "&8Painel SharkAutoPickup",
+    "state": {
+      "enabled": "&aATIVADO",
+      "disabled": "&cDESATIVADO",
+      "available": "&aDISPONIVEL",
+      "unavailable": "&cINDISPONIVEL"
+    },
+    "status": {
+      "name": "&fStatus geral",
+      "lore": [
+        "&7Debug: {debug}",
+        "&7Auto global: {pickup}",
+        "&7Sell global: {sell}",
+        "",
+        "&7Economy: {economy}",
+        "&7ShopGUI/Sell Hook: {shopgui}",
+        "",
+        "&eSe desligar o auto global, o sell global tambem cai."
+      ]
+    },
+    "debug": {
+      "name": "&bDebug do modulo",
+      "lore": {
+        "enabled": [
+          "&7Estado atual: {state}",
+          "",
+          "&eClique para desligar o debug."
+        ],
+        "disabled": [
+          "&7Estado atual: {state}",
+          "",
+          "&eClique para ligar o debug."
+        ]
+      }
+    },
+    "reload_config": {
+      "name": "&aRecarregar config",
+      "lore": [
+        "&7Rele o config.yml do modulo.",
+        "",
+        "&eClique para recarregar."
+      ]
+    },
+    "reload_languages": {
+      "name": "&dRecarregar idiomas",
+      "lore": [
+        "&7Recarrega os JSON de mensagens do modulo.",
+        "",
+        "&eClique para recarregar."
+      ]
+    },
+    "pickup_feature": {
+      "name": "&bUso global do auto",
+      "lore": {
+        "enabled": [
+          "&7Estado atual: {state}",
+          "&7Jogadores ainda podem usar o auto.",
+          "",
+          "&cClique para bloquear o uso global.",
+          "&7Isso tambem derruba o sell global."
+        ],
+        "disabled": [
+          "&7Estado atual: {state}",
+          "&7Jogadores nao conseguem usar o auto.",
+          "",
+          "&aClique para liberar o uso global."
+        ]
+      }
+    },
+    "sell_feature": {
+      "name": "&eUso global do sell",
+      "lore": {
+        "enabled": [
+          "&7Estado atual: {state}",
+          "&7Jogadores ainda podem usar o sell.",
+          "",
+          "&cClique para bloquear o sell global."
+        ],
+        "disabled": [
+          "&7Estado atual: {state}",
+          "&7Jogadores nao conseguem usar o sell.",
+          "",
+          "&aClique para liberar o sell global."
+        ],
+        "blocked": [
+          "&7Estado atual: {state}",
+          "&cO sell depende do auto global ativo.",
+          "",
+          "&eAtive o auto global primeiro."
+        ]
+      }
+    },
+    "messages": {
+      "debug_enabled": "&aDebug do modulo ativado.",
+      "debug_disabled": "&cDebug do modulo desativado.",
+      "config_reloading": "&eRecarregando config do modulo...",
+      "config_reload_success": "&aConfig do modulo recarregada com sucesso.",
+      "lang_reloading": "&eRecarregando idiomas do modulo...",
+      "lang_reload_success": "&aIdiomas do modulo recarregados com sucesso.",
+      "pickup_feature_enabled": "&aUso global do auto liberado novamente.",
+      "pickup_feature_disabled": "&cUso global do auto bloqueado. Sell global desligado por seguranca.",
+      "sell_feature_enabled": "&aUso global do sell liberado novamente.",
+      "sell_feature_disabled": "&cUso global do sell bloqueado.",
+      "sell_requires_pickup": "&eAtive o auto global antes de liberar o sell global."
+    }
+  },
+  "sell": {
+    "actionbar": {
+      "single": "&fVoce vendeu &e{amount}x &6{item} &fpor &2R$ &a{money}&f.",
+      "mixed": "&fVoce vendeu &e{amount}x itens &fpor &2R$ &a{money}&f."
+    }
+  }
+}

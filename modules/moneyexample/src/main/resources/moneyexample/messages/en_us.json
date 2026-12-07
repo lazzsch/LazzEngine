@@ -1,0 +1,6 @@
+{
+  "prefix": "&6[Money]&r ",
+  "user_loaded": "&aUser loaded successfully: {loaded}",
+  "join_message": "&eWelcome to the server, {player}!",
+  "balance": "&aYour balance: &f{amount}"
+}

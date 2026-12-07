@@ -12,6 +12,26 @@ build/
 # Logs
 *.log
 
+# Isolated integration environments
+.integration/
+
+# Local source inspection and generated command output
+/.tmp-*
+/com/
+/dev/
+/io/
+/a fazer
+
+# Local credentials and signing material
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+
 # OS
 .DS_Store
 Thumbs.db

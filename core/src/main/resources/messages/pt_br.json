@@ -1,0 +1,714 @@
+﻿{
+  "command": {
+    "_comment": "Placeholders: {command}, {permission}, {seconds}, {time}",
+    "not_found": "&cComando '{command}' não encontrado.",
+    "execution_error": "&cOcorreu um erro interno ao executar este comando. Tente novamente.",
+    "no_permission": "&cVocê não tem permissão para usar este comando.",
+    "cooldown": "&cAguarde {seconds} segundos antes de usar este comando novamente."
+  },
+  "menu": {
+    "controls": {
+      "close": {
+        "name": "&cFechar",
+        "lore": [
+          "&7Clique para fechar o menu."
+        ]
+      },
+      "page": {
+        "name": "Página"
+      },
+      "prev": {
+        "name": "&ePágina anterior",
+        "lore": [
+          "&7Clique para voltar uma página."
+        ]
+      },
+      "next": {
+        "name": "&ePróxima página",
+        "lore": [
+          "&7Clique para avançar uma página."
+        ]
+      },
+      "back": {
+        "name": "&eVoltar ao menu",
+        "lore": [
+          "&7Voltar ao menu anterior."
+        ]
+      }
+    }
+  },
+  "module": {
+    "shared": {
+      "status": {
+        "active": "&aATIVO",
+        "disabled": "&cDESATIVADO"
+      },
+      "no_permission": "&cVocê não tem permissão para usar &f{permission}&c.",
+      "locked": {
+        "name": "&cSem permissão",
+        "lore": [
+          "&7Permissão necessária: &f{permission}",
+          "&7Este botão está bloqueado para você."
+        ]
+      }
+    },
+    "actions": {
+      "not_found": "&cMódulo &f{module} &cnão encontrado.",
+      "not_loaded": "&eMódulo &f{module} &enão está carregado.",
+      "file_not_found": "&cArquivo do módulo &f{module} &cnão encontrado.",
+      "plugin_dependencies_invalid": "&cDependências de plugin inválidas para &f{module}&c.",
+      "description_not_found": "&cDescrição do módulo &f{module} &cnão encontrada.",
+      "already_processing": "&eMódulo &f{module} &ejá está em processamento.",
+      "already_enabled": "&eMódulo &f{module} &ejá está ativado.",
+      "already_disabled": "&eMódulo &f{module} &ejá está desativado.",
+      "invalid_dependencies": "&cDependências inválidas para &f{module}&c:\n{items}",
+      "load_success": "&aMódulo &f{module} &acarregado com sucesso.",
+      "load_failed": "&cFalha ao carregar o módulo &f{module}&c.",
+      "load_error": "&cErro ao carregar o módulo &f{module}&c: &7{reason}",
+      "enable_success": "&aMódulo &f{module} &aativado com sucesso.",
+      "enable_failed": "&cFalha ao ativar o módulo &f{module}&c.",
+      "enable_error": "&cErro ao ativar o módulo &f{module}&c: &7{reason}",
+      "disable_success": "&eMódulo &f{module} &edesativado{dependents}",
+      "disable_failed": "&cFalha ao desativar o módulo &f{module}&c.",
+      "disable_error": "&cErro ao desativar o módulo &f{module}&c: &7{reason}",
+      "reload_success": "&aMódulo &f{module} &arecarregado com sucesso.",
+      "reload_failed": "&cFalha ao recarregar o módulo &f{module}&c.",
+      "reload_error": "&cErro ao recarregar o módulo &f{module}&c: &7{reason}",
+      "reload_rejected": "&cRecarga de &f{module} &crejeitada: &7{reason}",
+      "reload_rolled_back": "&cRecarga de &f{module} &cfalhou e foi revertida: &7{reason}",
+      "reload_rollback_failed": "&4Recarga de &f{module} &4falhou e o rollback também falhou: &7{reason} &4/ &7{rollback}",
+      "unload_success": "&eMódulo &f{module} &edescarregado.",
+      "unload_error": "&cFalha ao descarregar o módulo &f{module}&c: &7{reason}",
+      "update_success": "&aMódulo &f{module} &aatualizado para &f{version}&a.",
+      "update_missing_artifact": "&cNenhum jar pendente para &f{module}&c: &7{reason}",
+      "update_invalid_jar": "&cJar inválido para &f{module}&c: &7{reason}",
+      "update_incompatible": "&cAtualização de &f{module} &cincompatível: &7{reason}",
+      "update_rolled_back": "&cAtualização de &f{module} &cfalhou e foi revertida: &7{reason}",
+      "update_error": "&cErro ao atualizar &f{module}&c: &7{reason}",
+      "rollback_success": "&aMódulo &f{module} &arevertido para &f{version}&a.",
+      "rollback_not_found": "&cNenhum backup disponível para &f{module}&c.",
+      "rollback_failed": "&cRollback de &f{module} &cfalhou: &7{reason}"
+    },
+    "command": {
+      "player_only": "&cApenas jogadores podem abrir o menu de módulos.",
+      "invalid": "&cSubcomando inválido.",
+      "usage": {
+        "summary": "&7Use: /lazz modules <list|info|load|unload|reload|update|rollback|dependencies|diagnose|reload-plan|health>",
+        "enable": "&cUse: /lazz modules enable <módulo>",
+        "disable": "&cUse: /lazz modules disable <módulo>",
+        "reload": "&cUse: /lazz modules reload <módulo> [SAFE|ISOLATED]",
+        "load": "&cUse: /lazz modules load <módulo>",
+        "unload": "&cUse: /lazz modules unload <módulo>",
+        "update": "&cUse: /lazz modules update <módulo>",
+        "rollback": "&cUse: /lazz modules rollback <módulo>",
+        "dependencies": "&cUse: /lazz modules dependencies <módulo>",
+        "diagnose": "&cUse: /lazz modules diagnose <módulo>",
+        "reload_plan": "&cUse: /lazz modules reload-plan <módulo> [SAFE|ISOLATED]",
+        "info": "&cUse: /lazz modules info <módulo>"
+      },
+      "progress": {
+        "enable": "&7Ativando módulo &f{module}&7...",
+        "disable": "&7Desativando módulo &f{module}&7...",
+        "reload": "&7Recarregando módulo &f{module}&7...",
+        "load": "&7Carregando módulo &f{module}&7...",
+        "unload": "&7Descarregando módulo &f{module}&7...",
+        "update": "&7Atualizando módulo &f{module}&7...",
+        "rollback": "&7Revertendo módulo &f{module}&7..."
+      },
+      "error": {
+        "enable": "&cErro ao ativar o módulo &f{module}&c: &7{reason}",
+        "disable": "&cErro ao desativar o módulo &f{module}&c: &7{reason}",
+        "reload": "&cErro ao recarregar o módulo &f{module}&c: &7{reason}",
+        "load": "&cErro ao carregar o módulo &f{module}&c: &7{reason}",
+        "unload": "&cErro ao descarregar o módulo &f{module}&c: &7{reason}",
+        "update": "&cErro ao atualizar o módulo &f{module}&c: &7{reason}",
+        "rollback": "&cErro no rollback do módulo &f{module}&c: &7{reason}"
+      },
+      "list": {
+        "header": "&eMódulos:",
+        "empty": "&7Nenhum módulo encontrado.",
+        "entry": "&7- &f{module} &8(&b{version}&8) &7- {status}"
+      },
+      "info": {
+        "not_found": "&cMódulo &f{module} &cnão encontrado.",
+        "header": "&eInformações do módulo:",
+        "name": " &7Nome: &f{value}",
+        "id": " &7ID: &f{value}",
+        "version": " &7Versão: &b{value}",
+        "status": " &7Status: {value}"
+      }
+    },
+    "menu": {
+      "title": "&8LazzEngine - v{version}",
+      "empty": {
+        "name": "&cNenhum módulo encontrado",
+        "lore": [
+          "&7Adicione módulos na pasta modules/."
+        ]
+      },
+      "load_button": {
+        "name": "&aCarregar novos módulos",
+        "lore": [
+          "&7Escaneia a pasta modules/",
+          "&7e carrega novos módulos.",
+          "",
+          "&eClique para atualizar."
+        ]
+      },
+        "log_button": {
+          "name": "&bConfigurar serviços",
+          "lore": [
+            "&7Ajuste restart, tasks e canais",
+            "&7de verbose/debug dos serviços.",
+            "",
+            "&eClique para abrir o painel."
+        ]
+      },
+      "messages": {
+        "refreshing": "&7Atualizando módulos...",
+        "unexpected_error": "&cErro inesperado ao carregar módulos.",
+        "none_found": "&eNenhum módulo encontrado.",
+        "loaded_success": "&a{loaded} módulo(s) carregado(s)!",
+        "loaded_partial": "&e{loaded} carregado(s), &c{errors} erro(s).",
+        "no_new": "&7Nenhum módulo novo encontrado."
+      },
+      "item": {
+        "new_tag": "NOVO",
+        "name": "&7Nome: &f{value}",
+        "version": "&7Versão: &b{value}",
+        "invalid_title": "&6Módulo inválido",
+        "invalid_description": "&7Dependências obrigatórias ausentes.",
+        "depends_title": "&eDependências:",
+        "soft_depends_title": "&bSoft depends:",
+        "dependents_title": "&cDependentes:",
+        "dependent_warning": "&cDesativar isso afetará outros módulos.",
+        "click_manage": "&7Clique para gerenciar."
+      }
+    },
+    "detail": {
+      "title": "&8Módulo: {module}",
+      "info": {
+        "name": "&fInformações",
+        "id": "&7ID: &f{value}",
+        "name_line": "&7Nome: &f{value}",
+        "version": "&7Versão: &b{value}",
+        "description": "&8Informações básicas do módulo.",
+        "click": "&eClique para ver mais detalhes.",
+        "hint": "&7Dependências, comandos, permissões..."
+      },
+      "loading": {
+        "name": "&7Ação em andamento...",
+        "lore": "&8Aguarde finalizar."
+      },
+      "confirm": "&eShift + Clique para confirmar.",
+      "confirm_message": "&cUse SHIFT + Clique para confirmar.",
+      "toggle": {
+        "disable": "&cDesativar",
+        "enable": "&aAtivar",
+        "affected_title": "&cAo desativar:",
+        "affected_line": " &7- &f{module} &cserá desativado."
+      },
+      "reload": {
+        "name": "&eRecarregar",
+        "affected_title": "&cAo recarregar:",
+        "affected_line": " &7- &f{module} &cserá recarregado."
+      },
+      "action_error": "&cErro ao executar a ação em &f{module}&c: &7{reason}"
+    },
+    "advanced": {
+      "title": "&8Info avançada: {module}",
+      "dependencies": {
+        "name": "&eDependências",
+        "none": "&7Nenhuma dependência.",
+        "modules_required": "&eMódulos obrigatórios:",
+        "modules_optional": "&bMódulos opcionais:",
+        "plugins_required": "&6Plugins obrigatórios:",
+        "plugins_optional": "&3Plugins opcionais:"
+      },
+      "dependents": {
+        "name": "&cDependentes",
+        "none": "&7Nenhum módulo depende deste.",
+        "line": "&7- &f{module}"
+      },
+      "commands": {
+        "name": "&aComandos",
+        "not_loaded": "&7Módulo não carregado.",
+        "load_hint": "&7Carregue o módulo para ver os comandos.",
+        "disabled_hint": "&eMódulo desativado no momento.",
+        "count": "&7Quantidade: &f{count}",
+        "none": "&7Nenhum comando.",
+        "open": "&eClique para abrir a lista.",
+        "permission": "  &7Perm: &e{permission}",
+        "sub_permission": "  &7Sub: &f{command} {subcommand} &8-> &e{permission}",
+        "cooldown": "  &7Cooldown: &b{time}",
+        "bypass": "  &7Bypass: &e{permission}"
+      },
+      "permissions": {
+        "name": "&bPermissões",
+        "not_loaded": "&7Módulo não carregado.",
+        "load_hint": "&7Carregue o módulo para ver as permissões.",
+        "disabled_hint": "&eMódulo desativado no momento.",
+        "count": "&7Quantidade: &f{count}",
+        "none": "&7Nenhuma permissão.",
+        "open": "&eClique para abrir a lista.",
+        "line": "&7- &e{permission}"
+      }
+    },
+    "command_list": {
+      "title": "&8Comandos:",
+      "shared": {
+        "disabled_hint": "&eMódulo desativado no momento."
+      },
+      "not_loaded": {
+        "name": "&cMódulo não carregado",
+        "line1": "&7Este módulo ainda não está carregado.",
+        "line2": "&7Carregue o módulo para ver os comandos."
+      },
+      "empty": {
+        "name": "&cNenhum comando",
+        "line": "&7Este módulo não registrou comandos."
+      },
+      "item": {
+        "name": "&f/{command}",
+        "aliases": "&7Aliases: &f{value}",
+        "permission": "&7Permissão: &e{permission}",
+        "sub_permissions": "&7Permissões por subcomando:",
+        "sub_permission": "&7- &f{command} {subcommand} &8-> &e{permission}",
+        "cooldown": "&7Cooldown: &b{time}",
+        "bypass": "&7Bypass: &e{permission}",
+        "no_details": "&7Sem configurações adicionais."
+      }
+    },
+    "permission_list": {
+      "title": "&8Permissões:",
+      "shared": {
+        "disabled_hint": "&eMódulo desativado no momento."
+      },
+      "not_loaded": {
+        "name": "&cMódulo não carregado",
+        "line1": "&7Este módulo ainda não está carregado.",
+        "line2": "&7Carregue o módulo para ver as permissões."
+      },
+      "empty": {
+        "name": "&cNenhuma permissão",
+        "line": "&7Este módulo não registrou permissões."
+      },
+      "item": {
+        "name": "&bPermissão",
+        "line": "&7- &e{permission}"
+      }
+    }
+  },
+  "log": {
+    "menu": {
+      "title": "&8Serviços - Configurações",
+      "restart_button": {
+        "name": "&cGerenciar restart",
+        "lore": [
+          "&7Abre o menu de reinício automático.",
+          "&7Lá você ajusta horários, modo e lobby.",
+          "",
+          "&eClique para abrir."
+        ]
+      },
+      "tasks_button": {
+        "name": "&dGerenciar tasks",
+        "lore": [
+          "&7Abre o painel de diagnóstico de tasks.",
+          "&7Mostra TPS, fila e top tasks.",
+          "",
+          "&eClique para abrir."
+        ]
+      },
+      "core_debug_button": {
+        "name": "&cDebug da core",
+        "lore": "&7Estado atual: {state}\n&7Ativa mensagens de debug do core.\n\n&eClique para alternar."
+      },
+      "toggle": {
+        "verbose": "&7Verbose de &f{channel}&7: {state}",
+        "debug": "&7Debug de &f{channel}&7: {state}"
+      },
+      "channel": {
+        "verbose": "&7Verbose (Info): {state}",
+        "debug": "&7Debug (Dev): {state}",
+        "left_click": "&eBotão esquerdo &7-> &fToggle Verbose",
+        "right_click": "&eBotão direito &7-> &fToggle Debug",
+        "description": "&8Configuração individual por serviço sem menu dedicado."
+      },
+      "state": {
+        "on": "&aATIVADO",
+        "off": "&cDESATIVADO"
+      }
+    }
+  },
+  "tasks": {
+    "menu": {
+      "title": "&8Tasks - Painel",
+      "summary": {
+        "name": "&eResumo rápido",
+        "state": "&7Estado: &f{value}",
+        "tps": "&7TPS: &f{value}",
+        "total": "&7Tasks ativas: &f{value}",
+        "hint": "&7Leitura rápida do estado do executor e da fila."
+      },
+      "status_button": {
+        "name": "&eStatus detalhado",
+        "lore": [
+          "&7Abre a visão separada do estado do executor.",
+          "&7TPS, fila, threads e saúde em um painel limpo.",
+          "",
+          "&eClique para abrir."
+        ]
+      },
+      "sync_button": {
+        "name": "&bTasks sync",
+        "lore": [
+          "&7Lista apenas as tasks da thread principal.",
+          "&7Ideal para caçar comandos, listeners e rotinas sync.",
+          "",
+          "&eClique para abrir."
+        ]
+      },
+      "async_button": {
+        "name": "&6Tasks async",
+        "lore": [
+          "&7Lista apenas as tasks de background.",
+          "&7Bom para ver filas e jobs pesados.",
+          "",
+          "&eClique para abrir."
+        ]
+      },
+      "system_button": {
+        "name": "&3Sistemas agendados",
+        "lore": [
+          "&7Lista os sistemas agendados pelo TaskService.",
+          "&7Ideal para ver rotinas periódicas do core e dos módulos.",
+          "",
+          "&eClique para abrir."
+        ]
+      },
+      "top_button": {
+        "name": "&dTop + histórico",
+        "lore": [
+          "&7Clique esquerdo: abre o Top lag.",
+          "&7Clique direito: abre o histórico.",
+          "",
+          "&eEscolha uma das ações."
+        ]
+      },
+      "verbose_debug_button": {
+        "name": "&dVerbose / Debug",
+        "lore": [
+          "&7Botão esquerdo: alterna o debug. &8({debug_state})",
+          "&7Botão direito: alterna o verbose. &8({verbose_state})",
+          "",
+          "&eEsquerda = Debug, direita = Verbose."
+        ]
+      },
+      "toggle": {
+        "on": "&aATIVADO",
+        "off": "&cDESATIVADO"
+      },
+      "tps": {
+        "name": "&bTPS atual",
+        "value": "&7TPS: &f{value}",
+        "state": "&7Estado: {state}"
+      },
+      "state": {
+        "name": "&eSaúde do servidor",
+        "value": "&7Estado: &f{value}",
+        "load": "&7TPS atual: &f{value}",
+        "legend": "&7Quanto maior o TPS, melhor a estabilidade.",
+        "stable": "&aESTÁVEL",
+        "moderate": "&eMODERADO",
+        "under_load": "&6SOB CARGA",
+        "critical": "&cCRÍTICO"
+      },
+      "queue": {
+        "name": "&6Fila async",
+        "value": "&7Pendentes: &f{value}",
+        "total": "&7Tasks registradas: &f{value}",
+        "hint": "&7Se a fila crescer muito, há gargalo em background."
+      },
+      "threads": {
+        "name": "&dThreads ativas",
+        "value": "&7Ativas agora: &f{value}",
+        "hint": "&7Mostra o uso atual do executor async."
+      },
+      "total": {
+        "name": "&aTotal de tasks",
+        "value": "&7Total detectado: &f{value}",
+        "hint": "&7Soma de sync + async + sistemas agendados atualmente conhecidos."
+      },
+      "legend": {
+        "name": "&bComo ler",
+        "line1": "&7• TPS e estado mostram a saúde geral.",
+        "line2": "&7• Fila e threads mostram pressão do async.",
+        "line3": "&7• A lista abaixo ordena as tasks mais pesadas."
+      },
+      "top": {
+        "name": "&eTop tasks",
+        "count": "&7Entradas analisadas: &f{value}",
+        "hint": "&7Ordenado pela maior execução máxima.",
+        "empty_hint": "&7Se não houver tarefas pesadas, os slots abaixo ficam vazios.",
+        "empty_item": {
+          "name": "&cSem tasks pesadas",
+          "lore": [
+            "&7Nenhuma task relevante foi registrada.",
+            "&7O executor está limpo no momento."
+          ]
+        },
+        "item": {
+          "name": "&f#{rank} task",
+          "line": "&7{value}",
+          "click": "&eClique para apenas revisar o painel."
+        }
+      },
+      "lifecycle": {
+        "title": "&8Tasks - Histórico",
+        "state": {
+          "active": "&aATIVA",
+          "finished": "&bFINALIZADA",
+          "cancelled": "&cCANCELADA",
+          "failed": "&4FALHOU"
+        },
+        "runtime": {
+          "sync": "&fSYNC",
+          "async": "&fASYNC"
+        },
+        "empty": {
+          "name": "&cSem histórico",
+          "lore": [
+            "&7Nenhuma task foi registrada ainda.",
+            "&7Quando algo iniciar, finalizar ou parar,",
+            "&7o evento aparece aqui."
+          ]
+        },
+        "item": {
+          "name": "&f#{rank} {value}",
+          "line1": "&7Estado: {state}",
+          "line2": "&7Tipo: {type}",
+          "line3": "&7Horário: &f{time}",
+          "line4": "&7Duração: &f{value}",
+          "line5": "&7Motivo: &f{reason}"
+        }
+      },
+      "status": {
+        "title": "&8Tasks - Status"
+      },
+      "entries": {
+        "sync": {
+          "title": "&8Tasks Sync",
+          "empty": {
+            "name": "&cSem tasks sync",
+            "lore": [
+              "&7Nenhuma task sync ativa no momento.",
+              "&7A thread principal está livre."
+            ]
+          },
+          "name": "&f{value}",
+          "line1": "&7Task: &f{value}",
+          "line2": "&7Posição: &f#{index}",
+          "hint": "&7Esta task roda na main thread."
+        },
+        "async": {
+          "title": "&8Tasks Async",
+          "empty": {
+            "name": "&cSem tasks async",
+            "lore": [
+              "&7Nenhuma task async ativa no momento.",
+              "&7A fila está limpa agora."
+            ]
+          },
+          "name": "&f{value}",
+          "line1": "&7Task: &f{value}",
+          "line2": "&7Posição: &f#{index}",
+          "hint": "&7Esta task roda fora da main thread."
+        },
+        "system": {
+          "title": "&8Sistemas agendados",
+          "empty": {
+            "name": "&cSem sistemas agendados",
+            "lore": [
+              "&7Nenhum sistema agendado ativo no momento.",
+              "&7Não há rotinas periódicas em execução."
+            ]
+          },
+          "name": "&f{value}",
+          "line1": "&7Sistema: &f{value}",
+          "line2": "&7Posição: &f#{index}",
+          "hint": "&7Este sistema roda em background com intervalo fixo."
+        },
+        "cancel_hint": "&cSHIFT + Clique para cancelar esta task.",
+        "cancelled": "&eTask &f{value} &ecancelada.",
+        "top": {
+          "title": "&8Profiler - Top tasks",
+          "empty": {
+            "name": "&cSem tasks pesadas",
+            "lore": [
+              "&7Nenhuma task relevante foi registrada.",
+              "&7O profiler está limpo agora."
+            ]
+          },
+          "item": {
+            "name": "&f#{rank} task",
+            "line": "&7{value}"
+          }
+        }
+      }
+    }
+  },
+  "restart": {
+    "command": {
+      "player_only": "&cApenas jogadores podem abrir o menu de restart.",
+      "usage": "&cUse: /vrestart [menu|start|now|reload]",
+      "already_running": "&eUm reinicio ja esta em andamento.",
+      "started": "&eSequencia de reinicio iniciada.",
+      "reloaded": "&aConfiguracao de restart recarregada."
+    },
+    "menu": {
+      "title": "&8Restart - Admin",
+      "state": {
+        "on": "&aATIVADO",
+        "off": "&cDESATIVADO",
+        "kick": "&cKICK",
+        "lobby": "&bLOBBY"
+      },
+      "confirm_shift": "&7Use &eSHIFT + Clique&7 para confirmar.",
+      "next_restart": "&7Proximo restart: &f{value}",
+      "next_restart_empty": "&7Nenhum restart agendado.",
+      "info": {
+        "name": "&eResumo",
+        "auto": "&7Auto restart: {state}",
+        "mode": "&7Modo final: {state}",
+        "count": "&7Horarios configurados: &f{count}",
+        "lock": "&7Bloqueio de entrada: &f{value}s",
+        "delay": "&7Espera apos vazio: &f{value}s"
+      },
+      "force": {
+        "name": "&cForcar restart",
+        "lore": "&7Inicia a sequencia imediatamente.",
+        "confirm": "&7Segure SHIFT e clique para forcar.",
+        "running": "&eJa existe um restart em andamento.",
+        "started": "&aRestart forcado com sucesso."
+      },
+      "toggle": {
+        "name": "&aAuto restart",
+        "lore": "&7Estado atual: {state}"
+      },
+      "manage": {
+        "name": "&eGerenciar restarts",
+        "lore": "&7Ver, remover e organizar horarios.",
+        "count": "&7Total: &f{count}"
+      },
+      "create": {
+        "name": "&aCriar novo restart",
+        "lore": "&7Ajuste hora e minuto com cliques.",
+        "title": "&8Criar restart",
+        "preview": {
+          "name": "&eHorario selecionado: &f{time}",
+          "count": "&7Horarios configurados: &f{count}",
+          "state": "&7Status: {state}",
+          "duplicate": "&cEsse horario ja existe.",
+          "available": "&aHorario disponivel."
+        },
+        "hour": {
+          "name": "&bHora: &f{value}",
+          "lore": "&7Clique para ajustar a hora.",
+          "left": "&aClique esquerdo: +1 hora",
+          "right": "&cClique direito: -1 hora",
+          "shift": "&eSHIFT + Clique: +10 / -10 horas"
+        },
+        "minute": {
+          "name": "&dMinuto: &f{value}",
+          "lore": "&7Clique para ajustar o minuto.",
+          "left": "&aClique esquerdo: +1 minuto",
+          "right": "&cClique direito: -1 minuto",
+          "shift": "&eSHIFT + Clique: +10 / -10 minutos"
+        },
+        "confirm": {
+          "name": "&aConfirmar horario",
+          "lore": "&7Horário final: &f{time}"
+        },
+        "exists": "&eO horario &f{time} &eja existe.",
+        "added": "&aRestart &f{time} &aadicionado."
+      },
+      "reload": {
+        "name": "&bRecarregar config",
+        "lore": "&7Recarrega o restart.yml.",
+        "success": "&aConfiguracao recarregada.",
+        "blocked": "&eNao foi possivel recarregar no momento.",
+        "language_name": "&dRecarregar idioma",
+        "language_lore": "&7Recarrega as mensagens do core.",
+        "language_success": "&aIdioma recarregado.",
+        "language_blocked": "&eNao foi possivel recarregar o idioma agora."
+      },
+      "mode": {
+        "name": "&bModo final",
+        "lore": "&7Modo atual: {state}",
+        "hint": "&7Clique para alternar entre KICK e LOBBY."
+      },
+      "schedules": {
+        "title": "&8Horarios agendados",
+        "item": {
+          "name": "&eRestart &f{time}",
+          "lore": "&7Horario diario: &f{time}",
+          "shift": "&cSHIFT + Clique para remover.",
+          "click": "&7Clique para ver o horario."
+        },
+        "empty": {
+          "name": "&cNenhum restart",
+          "lore": [
+            "&7Nenhum horario foi configurado.",
+            "&7Use o menu de criacao."
+          ]
+        },
+        "info": "&7Restart &f{time}&7 configurado.",
+        "removed": "&eRestart &f{time} &eremovido.",
+        "not_found": "&cHorario nao encontrado."
+      }
+    },
+    "messages": {
+      "join_locked": "&cNovas entradas estao bloqueadas enquanto o servidor se prepara para reiniciar.",
+      "sending_to_lobby": "&eEnviando voce para o lobby &f{server}&e...",
+      "warning_30m": [
+        "&e[AVISO] O servidor sera reiniciado em &c30 minutos&e!",
+        "&7* Lembre-se de evitar batalhas para nao perder itens."
+      ],
+      "warning_20m": [
+        "&e[AVISO] O servidor sera reiniciado em &c20 minutos&e!",
+        "&7* Finalize qualquer combate ou atividade urgente antes do reinicio."
+      ],
+      "warning_10m": [
+        "&e[AVISO] O servidor sera reiniciado em &c10 minutos&e!",
+        "&7* Evite o PvP e prepare-se para o reinicio."
+      ],
+      "warning_5m": [
+        "&e[AVISO] O servidor sera reiniciado em &c5 minutos&e!",
+        "&c* Finalize suas atividades e evite entrar em combate agora."
+      ],
+      "warning_1m": [
+        "&e[AVISO] O servidor sera reiniciado em &c1 minuto&e!",
+        "&c* Finalize suas atividades e evite entrar em combate agora."
+      ],
+      "warning_5s": "&e[AVISO] O servidor sera reiniciado em &c{time}&e!",
+      "restart_now": "&c[ALERTA] O servidor esta iniciando o reinicio agora!",
+      "kick_message": "&cO servidor esta sendo reiniciado! Aguarde e tente se conectar novamente em breve.",
+      "lobby_transfer_timeout_kick_message": "&cA transferencia para o lobby demorou demais. Voce sera desconectado para permitir o reinicio."
+      },
+      "units": {
+        "second": {
+          "one": "{count} segundo",
+          "other": "{count} segundos"
+        }
+      }
+    },
+  "user": {
+    "load": {
+      "timeout": "&cTempo limite excedido ao carregar seus dados.\n&7Tente entrar novamente.",
+      "loading": "&eCarregando perfil... ({attempts}/{max})",
+      "apply_error": "&cErro ao aplicar seus dados. Tente novamente.",
+      "unloading": "&cSeu perfil ainda está sendo descarregado.\n&7Tente novamente em alguns segundos."
+    }
+  }
+}

@@ -2,13 +2,14 @@ package net.lazz.core.injector
 
 import net.lazz.core.annotation.Inject
 import java.lang.reflect.ParameterizedType
+import kotlin.reflect.KClass
 
 object DependencyInjector {
 
     fun create(clazz: Class<*>, container: IServiceContainer): Any {
 
         val constructor = clazz.declaredConstructors.firstOrNull()
-            ?: throw IllegalStateException("Classe ${clazz.simpleName} sem construtor")
+            ?: throw IllegalStateException("Class ${clazz.simpleName} has no constructor")
 
         constructor.isAccessible = true
 
@@ -16,19 +17,20 @@ object DependencyInjector {
 
             val type = param.type
 
-            // SUPORTE A Provider<T> NO CONSTRUCTOR
+            // ================= PROVIDER<T> =================
             if (type == Provider::class.java) {
 
-                val generic = param.parameterizedType
-
-                val actualType = (generic as? ParameterizedType)
-                    ?.actualTypeArguments
-                    ?.firstOrNull()
+                val generic = param.parameterizedType as? ParameterizedType
                     ?: throw IllegalStateException(
-                        "Provider sem tipo genérico em ${clazz.simpleName}"
+                        "Provider missing generic type in ${clazz.simpleName}"
                     )
 
-                val depClass = Class.forName(actualType.typeName).kotlin
+                val actualType = generic.actualTypeArguments.firstOrNull()
+                    ?: throw IllegalStateException(
+                        "Provider generic type not found in ${clazz.simpleName}"
+                    )
+
+                val depClass = (actualType as Class<*>).kotlin
 
                 return@map Provider {
                     container.get(depClass)
@@ -39,14 +41,21 @@ object DependencyInjector {
 
             if (!container.has(kClass)) {
                 throw IllegalStateException(
-                    "Dependência não encontrada: ${kClass.simpleName} em ${clazz.simpleName}"
+                    "Dependency not found: ${kClass.simpleName} in ${clazz.simpleName}"
                 )
             }
 
             container.get(kClass)
         }.toTypedArray()
 
-        val instance = constructor.newInstance(*params)
+        val instance = try {
+            constructor.newInstance(*params)
+        } catch (ex: Exception) {
+            throw IllegalStateException(
+                "Failed to instantiate ${clazz.simpleName}: ${ex.message}",
+                ex
+            )
+        }
 
         inject(instance, container)
 
@@ -59,22 +68,25 @@ object DependencyInjector {
 
         clazz.declaredFields.forEach { field ->
 
-            val annotation = field.getAnnotation(Inject::class.java)
-                ?: return@forEach
+            val annotation = field.getAnnotation(Inject::class.java) ?: return@forEach
 
             val type = field.type
-
             field.isAccessible = true
 
-            // 🔥 LAZY SUPPORT
+            // ================= PROVIDER<T> =================
             if (type == Provider::class.java) {
 
-                val genericType = field.genericType
-                    .toString()
-                    .substringAfter("<")
-                    .substringBefore(">")
+                val generic = field.genericType as? ParameterizedType
+                    ?: throw IllegalStateException(
+                        "Provider missing generic type in ${clazz.simpleName}.${field.name}"
+                    )
 
-                val depClass = Class.forName(genericType).kotlin
+                val actualType = generic.actualTypeArguments.firstOrNull()
+                    ?: throw IllegalStateException(
+                        "Provider generic type not found in ${clazz.simpleName}.${field.name}"
+                    )
+
+                val depClass = (actualType as Class<*>).kotlin
 
                 val provider = Provider {
                     container.get(depClass)
@@ -84,13 +96,13 @@ object DependencyInjector {
                 return@forEach
             }
 
-            val kClass = type.kotlin
+            val kClass: KClass<*> = type.kotlin
 
             val dependency = when {
                 container.has(kClass) -> container.get(kClass)
                 annotation.optional -> null
                 else -> throw IllegalStateException(
-                    "Dependência não encontrada: ${kClass.simpleName} em ${clazz.simpleName}"
+                    "Dependency not found: ${kClass.simpleName} in ${clazz.simpleName}.${field.name}"
                 )
             }
 
