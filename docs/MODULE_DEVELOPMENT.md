@@ -19,7 +19,7 @@ New modules use the independent public artifact:
 
 ```kotlin
 dependencies {
-    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.1")
+    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.2")
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
 }
@@ -27,7 +27,9 @@ dependencies {
 
 `libs/core-lib.jar` is the legacy artifact and is **not** the recommended dependency for
 new modules. It still exists for modules compiled against Core internals. See
-`docs/API_ARTIFACT.md`.
+`docs/API_ARTIFACT.md` for the GitHub Packages repository and secure credential setup.
+The engine and API use the same version from `core/version.txt`; published versions are
+immutable. Prefer fixed versions in released modules.
 
 Do not shade the engine, Paper API or another module's API into your jar. The engine's
 class loader treats those packages as parent-first.

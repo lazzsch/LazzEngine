@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.0.0-rc.2 - Public API distribution
+
+- Configured `:api` as the sole Maven publication (`net.lazz:lazzengine-api`) with
+  binary, sources, Javadoc, POM and Gradle module metadata; Core and external module APIs
+  are not part of this publication.
+- The API version now comes from `core/version.txt`, keeping the Core and API versions
+  aligned while preserving `production=false`.
+- Added guarded GitHub Packages publishing with immutable-version checks and a tag/manual
+  GitHub Actions workflow. Manual RC.2 publication verifies source parity with the
+  existing `v2.0.0-rc.2` tag.
+- Added independent Gradle consumer instructions, credential setup, and stable/RC version
+  selection guidance.
+
 ## v2.0.0 - LazzEngine V2 modular runtime
 
 ### Public API artifact

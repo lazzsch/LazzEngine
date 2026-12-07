@@ -79,15 +79,18 @@ Compile and test without packaging:
 .\gradlew.bat :core:test
 ```
 
-Generate the public module API jar for new external modules:
+Build the public API artifact:
 
 ```powershell
 .\gradlew.bat :api:jar
 ```
 
-`libs/lazzengine-api.jar` is the independent public contract artifact. The legacy
-`libs/core-lib.jar` remains for old modules that import `net.lazz.core.*`; new modules
-must use `lazzengine-api` only. See [the API artifact guide](docs/API_ARTIFACT.md).
+`libs/lazzengine-api.jar` is the independent public contract artifact. New external
+modules can resolve `net.lazz:lazzengine-api` from GitHub Packages; the legacy
+`libs/core-lib.jar` remains for old modules that import `net.lazz.core.*`. The API
+version is read from `core/version.txt`; new modules should use `compileOnly` and must
+not depend on Core internals. See [the API artifact guide](docs/API_ARTIFACT.md) and
+[publishing and credentials](docs/API_PUBLISHING.md).
 
 Opt-in stress and GC probes:
 
@@ -194,7 +197,7 @@ Rules:
 ## Creating a Module
 
 Modules are no longer created inside this repository. A module is a separate Gradle project
-that imports `libs/lazzengine-api.jar` (or `net.lazz:lazzengine-api`) as `compileOnly`.
+that imports `net.lazz:lazzengine-api` from GitHub Packages as `compileOnly`.
 `libs/core-lib.jar` remains only for legacy modules that still import `net.lazz.core.*`.
 
 Minimal external module structure:
