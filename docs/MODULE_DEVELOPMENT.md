@@ -31,6 +31,14 @@ new modules. It still exists for modules compiled against Core internals. See
 The engine and API use the same version from `core/version.txt`; published versions are
 immutable. Prefer fixed versions in released modules.
 
+For a reusable Kotlin DSL build template with GitHub Packages credentials, Java 21,
+Paper API, and version selection, copy
+[`docs/templates/external-module.build.gradle.kts`](templates/external-module.build.gradle.kts)
+into the module project. Use its fixed default for releases. For development, run
+`./gradlew -PlazzengineApiVersion=latest.integration compileKotlin`; dynamic versions
+have zero-second Gradle metadata caching in that template. Restore a fixed version
+before releasing the module.
+
 Do not shade the engine, Paper API or another module's API into your jar. The engine's
 class loader treats those packages as parent-first.
 

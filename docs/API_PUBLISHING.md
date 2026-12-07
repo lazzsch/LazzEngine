@@ -66,11 +66,12 @@ Use dynamic selection only for local development or automated compatibility chec
 
 ```kotlin
 dependencies {
-    // Latest version published in the 2.x line, including release candidates.
-    compileOnly("net.lazz:lazzengine-api:2.+")
+    // Latest version published to this Maven repository, including release candidates.
+    compileOnly("net.lazz:lazzengine-api:latest.integration")
+}
 
-    // Latest stable release only; while the channel has only RC versions this may not resolve.
-    // compileOnly("net.lazz:lazzengine-api:latest.release")
+configurations.configureEach {
+    resolutionStrategy.cacheDynamicVersionsFor(0, "seconds")
 }
 ```
 
@@ -81,10 +82,14 @@ Gradle caches dynamic and changing module metadata. To force a fresh lookup:
 ```
 
 `2.+` is a dynamic version and can move as new 2.x releases appear. It may also select a
-release candidate according to Gradle's version ordering. Do not use it as an internal
-production dependency. Pin stable and RC versions explicitly (`2.0.0`, `2.0.0-rc.3`).
-GitHub Packages' `maven-metadata.xml` supplies the versions Gradle uses for dynamic
-selection.
+release candidate according to Gradle's version ordering. `latest.integration` asks
+Gradle for the latest version in the Maven repository and can select release candidates.
+Both are development-only choices; do not use dynamic versions in released modules.
+Pin stable and RC versions explicitly (`2.0.0`, `2.0.0-rc.3`). GitHub Packages'
+`maven-metadata.xml` supplies the versions Gradle uses for dynamic selection. The
+reusable build file at `docs/templates/external-module.build.gradle.kts` defaults to the
+fixed RC.2 version and allows the dynamic selector with
+`-PlazzengineApiVersion=latest.integration`.
 
 ## IntelliJ IDEA
 
