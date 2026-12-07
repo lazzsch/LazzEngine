@@ -81,9 +81,17 @@ jobs:
         run: ./gradlew --no-daemon :api:test :core:test
 
       - name: Build and inspect API artifact
-        run: ./gradlew --no-daemon :api:clean :api:verifyPublicApiJar :api:jar :api:sourcesJar :api:javadocJar
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The API Jar task writes outside api/build, so Gradle clean does not remove
+          # this tracked artifact. Remove it so the following task must recreate it.
+          rm -f libs/lazzengine-api.jar
+          ./gradlew --no-daemon :api:clean :api:verifyPublicApiJar :api:jar :api:sourcesJar :api:javadocJar
+          test -s libs/lazzengine-api.jar
 
-      - name: Reject an existing package version
+      - name: Check whether the package version already exists
+        id: package
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
@@ -93,17 +101,26 @@ jobs:
           endpoint="https://api.github.com/users/${GITHUB_REPOSITORY_OWNER}/packages/maven/lazzengine-api/versions?per_page=100"
           response_file="$(mktemp)"
           status="$(curl --silent --show-error -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' -o "$response_file" -w '%{http_code}' "$endpoint")"
-          if [[ "$status" == "200" ]] && jq -e --arg version "$VERSION" 'any(.[]; .name == $version)' "$response_file" >/dev/null; then
-            echo "Maven version $VERSION already exists; immutable versions are never overwritten." >&2
-            exit 1
-          fi
-          if [[ "$status" != "200" && "$status" != "404" ]]; then
+          if [[ "$status" == "200" ]]; then
+            jq -e 'type == "array"' "$response_file" >/dev/null || {
+              echo 'GitHub API returned an invalid package version list; refusing to publish.' >&2; exit 1;
+            }
+            if jq -e --arg version "$VERSION" 'any(.[]; .name == $version)' "$response_file" >/dev/null; then
+              echo "exists=true" >> "$GITHUB_OUTPUT"
+              echo "Maven version $VERSION already exists; skip upload and verify the immutable artifact."
+            else
+              echo "exists=false" >> "$GITHUB_OUTPUT"
+            fi
+          elif [[ "$status" == "404" ]]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
             echo "Cannot verify package versions (GitHub API HTTP $status); refusing to publish." >&2
             cat "$response_file" >&2
             exit 1
           fi
 
       - name: Publish API to GitHub Packages
+        if: steps.package.outputs.exists != 'true'
         run: ./gradlew --no-daemon :api:publishLazzengineApiPublicationToGitHubPackagesRepository
         env:
           GITHUB_ACTOR: ${{ github.actor }}
@@ -118,12 +135,32 @@ jobs:
           set -euo pipefail
           base="https://maven.pkg.github.com/${GITHUB_REPOSITORY}/net/lazz/lazzengine-api/${VERSION}/lazzengine-api-${VERSION}"
           auth="${GITHUB_ACTOR}:${GH_TOKEN}"
-          curl --fail --silent --show-error --user "$auth" "$base.pom" -o /tmp/lazzengine-api.pom
-          curl --fail --silent --show-error --user "$auth" "$base.jar" -o /tmp/lazzengine-api.jar
-          jar tf /tmp/lazzengine-api.jar | grep -q '^net/lazz/api/'
-          if jar tf /tmp/lazzengine-api.jar | grep -q '^net/lazz/core/'; then
+          local_jar="$GITHUB_WORKSPACE/libs/lazzengine-api.jar"
+          remote_jar="$(mktemp --suffix=.jar)"
+          curl --fail --location --silent --show-error --user "$auth" "$base.pom" -o /tmp/lazzengine-api.pom
+          curl --fail --location --silent --show-error --user "$auth" "$base.jar" -o "$remote_jar"
+          test -s /tmp/lazzengine-api.pom
+          test -s "$local_jar"
+          test -s "$remote_jar"
+          grep -Fq "<groupId>net.lazz</groupId>" /tmp/lazzengine-api.pom
+          grep -Fq "<artifactId>lazzengine-api</artifactId>" /tmp/lazzengine-api.pom
+          grep -Fq "<version>$VERSION</version>" /tmp/lazzengine-api.pom
+          jar tf "$local_jar" > /tmp/lazzengine-api-local.entries
+          jar tf "$remote_jar" > /tmp/lazzengine-api-remote.entries
+          grep -q '^net/lazz/api/' /tmp/lazzengine-api-local.entries
+          grep -q '^net/lazz/api/' /tmp/lazzengine-api-remote.entries
+          if awk '/\.class$/ && $0 !~ /^net\/lazz\/api\// { bad=1 } END { exit bad }' /tmp/lazzengine-api-remote.entries; then
+            :
+          else
+            echo 'Non-API classes unexpectedly present in published artifact.' >&2; exit 1;
+          fi
+          if grep -q '^net/lazz/core/' /tmp/lazzengine-api-remote.entries; then
             echo 'Core classes unexpectedly present in published API artifact.' >&2; exit 1;
           fi
+          cmp --silent "$local_jar" "$remote_jar" || {
+            echo 'Published JAR bytes do not match the clean API build output.' >&2; exit 1;
+          }
+          sha256sum "$local_jar" "$remote_jar"
           gh api "/users/${GITHUB_REPOSITORY_OWNER}/packages/maven/lazzengine-api/versions?per_page=100" \
             | jq -e --arg version "$VERSION" 'any(.[]; .name == $version)' >/dev/null
-          echo "Published net.lazz:lazzengine-api:$VERSION from ${{ steps.version.outputs.source_sha }}"
+          echo "Verified net.lazz:lazzengine-api:$VERSION from ${{ steps.version.outputs.source_sha }}"
