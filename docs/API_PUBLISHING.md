@@ -11,9 +11,10 @@ net.lazz:lazzengine-api:2.0.0-rc.2
 ```
 
 Only `:api` is published. Core and external module API artifacts are never included.
-The workflow requires `production=false`, checks that a semantic version tag matches the
-version file, runs `:api:test` and `:core:test`, verifies the JAR boundary and refuses an
-already published version. Published Maven versions are immutable.
+The workflow checks that a semantic version tag matches the version file, runs
+`:api:test` and `:core:test`, verifies the JAR boundary and refuses an already published
+version. It invokes only `:api` publication tasks; it never packages or publishes Core.
+The current Core flag remains `production=false`. Published Maven versions are immutable.
 
 ## Publishing
 

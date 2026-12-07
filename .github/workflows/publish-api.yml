@@ -65,12 +65,14 @@ jobs:
           [[ "$project_version" == "$tag_version" ]] || {
             echo "Tag $tag does not match core/version.txt ($project_version)" >&2; exit 1;
           }
-          [[ "$(sed -n 's/^production=//p' core/version.txt | head -n1)" == "false" ]] || {
-            echo "API publishing workflow requires production=false; it never packages Core." >&2; exit 1;
+          production_value="$(sed -n 's/^production=//p' core/version.txt | head -n1)"
+          [[ "$production_value" == "true" || "$production_value" == "false" ]] || {
+            echo "Invalid production flag in core/version.txt" >&2; exit 1;
           }
           echo "version=$project_version" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "source_sha=$(git rev-parse "$tag^{commit}")" >> "$GITHUB_OUTPUT"
+          echo "Current Core production flag: $production_value (the workflow publishes :api only)."
 
       - name: Run required tests
         run: ./gradlew --no-daemon :api:test :core:test
