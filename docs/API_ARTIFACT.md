@@ -4,7 +4,7 @@ New external modules compile against the standalone API contract. The implementa
 and native services stay in the Core and are provided by the Paper server at runtime.
 
 ```text
-net.lazz:lazzengine-api:2.0.0-rc.2
+net.lazz:lazzengine-api:2.0.0-rc.3 (local candidate; not published)
 Repository: https://maven.pkg.github.com/lazzsch/LazzEngine
 ```
 
@@ -53,7 +53,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.2")
+    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.3")
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
 }

@@ -4,6 +4,16 @@ LazzEngine is a modular runtime engine for Paper plugins. This repository contai
 
 ## What It Supports
 
+### SmartInventory dynamic rendering (RC.3 local candidate)
+
+- Compatible `refresh()` calls update changed slots in the open inventory without a new
+  `openInventory()` or full `updateInventory()` resync.
+- The additive `SmartInventoryAdvancedApi` provides explicit refresh modes, batched slot
+  and handler updates, keyed interactive provider items, and per-player navigation sessions.
+- RC.2 `SmartInventoryApi` remains unchanged for existing modules. RC.3 is currently a
+  local candidate and has not been published. See [dynamic SmartInventory docs](docs/SMART_INVENTORY.md)
+  and the [migration guide](docs/SMART_INVENTORY_MIGRATION.md).
+
 ### V2 runtime
 
 - Typed service registry (owner, version, generation, state, leases, dependents)

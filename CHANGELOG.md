@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.0.0-rc.3 - Dynamic SmartInventory rendering (release candidate)
+
+- Confirmed RC.2 flicker came from `refresh()` recreating Bukkit inventories and calling
+  `Player.openInventory()` for an already-open view.
+- Added the binary-compatible `SmartInventoryAdvancedApi` with in-place refresh modes,
+  batched slot updates, handler management, keyed interactive providers, reserved close
+  control access, and per-module/per-player screen navigation sessions.
+- Compatible refreshes retain the open Inventory and holder and set only slots whose
+  ItemStacks changed. Routine refresh no longer calls `Player.updateInventory()`.
+- Added drag/shift-click protection, server-thread checks, bounded session history, tests,
+  API usage docs and a VoxyHolograms workaround migration guide.
+- Fixed the official ShadowJar output destination and generated the public Kotlin API's
+  Javadoc artifact with Dokka. The Core build gate remains enabled for release packaging.
+- This remains a pre-release and is not approved as a stable production release. See
+  `docs/RC3_RELEASE.md` and `docs/SMART_INVENTORY.md` for release-build policy, exact
+  scope and limitations.
+
 ## v2.0.0-rc.2 - Public API distribution
 
 - Configured `:api` as the sole Maven publication (`net.lazz:lazzengine-api`) with

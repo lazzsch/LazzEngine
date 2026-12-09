@@ -44,6 +44,10 @@ tasks.jar {
 tasks.shadowJar {
 
     archiveClassifier.set("")
+    // Shadow 9.4.1 with Gradle 9.4.1 can leave the archive output's parent unset
+    // unless the destination is explicit. Gradle then fails in PreCreateOutputParentsStep
+    // before task actions (including the production guard) can run.
+    destinationDirectory.set(layout.buildDirectory.dir("libs"))
 
     mergeServiceFiles()
 
