@@ -19,7 +19,7 @@ New modules use the independent public artifact:
 
 ```kotlin
 dependencies {
-    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.2")
+    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.3")
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
 }
@@ -41,6 +41,10 @@ before releasing the module.
 
 Do not shade the engine, Paper API or another module's API into your jar. The engine's
 class loader treats those packages as parent-first.
+
+For dynamic menu updates, slot/handler updates, interactive providers and navigation,
+see [SmartInventory rendering](SMART_INVENTORY.md) and the
+[migration guide for custom renderers](SMART_INVENTORY_MIGRATION.md).
 
 ## 3. Descriptor
 

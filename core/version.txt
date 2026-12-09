@@ -1,2 +1,2 @@
-version=2.0.0-rc.2
-production=false
+version=2.0.0-rc.3
+production=true

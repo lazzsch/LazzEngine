@@ -1,0 +1,93 @@
+name: Release LazzEngine RC
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-lazzengine-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant Gradle Wrapper execution permission
+        run: chmod +x gradlew
+
+      - name: Validate RC tag and guarded Core build
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-rc\.[1-9][0-9]*$ ]] || {
+            echo "Expected a semantic-version release-candidate tag, got $tag" >&2; exit 1;
+          }
+          version="${tag#v}"
+          project_version="$(sed -n 's/^version=//p' core/version.txt | head -n1)"
+          production_value="$(sed -n 's/^production=//p' core/version.txt | head -n1)"
+          [[ "$project_version" == "$version" ]] || { echo "Tag/version mismatch" >&2; exit 1; }
+          [[ "$production_value" == "true" ]] || {
+            echo "Official Core packaging is guarded; production=true is required for a release artifact." >&2; exit 1;
+          }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Run tests
+        run: ./gradlew --no-daemon :api:test :core:test
+
+      - name: Build Core and API artifacts
+        run: ./gradlew --no-daemon :api:verifyPublicApiJar :api:sourcesJar :api:javadocJar :core:shadowJar
+
+      - name: Stage and inspect release assets
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="release-assets"
+          mkdir -p "$stage"
+          cp "core/build/libs/LazzEngine-${VERSION}.jar" "$stage/LazzEngine-${VERSION}.jar"
+          cp libs/lazzengine-api.jar "$stage/lazzengine-api-${VERSION}.jar"
+          cp "api/build/libs/api-${VERSION}-sources.jar" "$stage/lazzengine-api-${VERSION}-sources.jar"
+          cp "api/build/libs/api-${VERSION}-javadoc.jar" "$stage/lazzengine-api-${VERSION}-javadoc.jar"
+          cp CHANGELOG.md docs/SMART_INVENTORY.md docs/SMART_INVENTORY_MIGRATION.md docs/RC3_RELEASE.md "$stage/"
+          jar tf "$stage/LazzEngine-${VERSION}.jar" > "$stage/core.entries"
+          jar tf "$stage/lazzengine-api-${VERSION}.jar" > "$stage/api.entries"
+          grep -qx 'plugin.yml' "$stage/core.entries"
+          grep -q '^net/lazz/api/' "$stage/api.entries"
+          if grep -q '^net/lazz/core/' "$stage/api.entries"; then
+            echo 'Core classes found in public API artifact.' >&2; exit 1;
+          fi
+          awk '/\.class$/ && $0 !~ /^net\/lazz\/api\// { bad=1 } END { exit bad }' "$stage/api.entries"
+          rm "$stage/core.entries" "$stage/api.entries"
+          sha256sum "$stage"/* | tee "$stage/SHA256SUMS.txt"
+
+      - name: Create GitHub prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          name: LazzEngine ${{ steps.version.outputs.version }}
+          body_path: docs/RC3_RELEASE.md
+          prerelease: true
+          draft: false
+          generate_release_notes: false
+          fail_on_unmatched_files: true
+          files: release-assets/*

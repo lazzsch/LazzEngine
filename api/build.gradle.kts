@@ -9,6 +9,7 @@ import java.util.zip.ZipFile
 plugins {
     kotlin("jvm")
     `maven-publish`
+    id("org.jetbrains.dokka-javadoc") version "2.3.0"
 }
 
 group = "net.lazz"
@@ -45,6 +46,12 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 java {
     withSourcesJar()
     withJavadocJar()
+}
+
+val dokkaJavadoc by tasks.named("dokkaGeneratePublicationJavadoc")
+tasks.named<Jar>("javadocJar") {
+    dependsOn(dokkaJavadoc)
+    from(layout.buildDirectory.dir("dokka/javadoc"))
 }
 
 tasks.jar {
