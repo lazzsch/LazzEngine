@@ -46,7 +46,10 @@ The modules used by the harness:
 - examples: `lazzpvp`, `lazzcombat`, `lazzranking`, `lazzarena`, `lazzchat`,
   `lazzapisample` (API-only)
 - integration: `lazzprobe`, `lazzt` (transitive), `lazzoptional`, `lazzmetrics`,
-  `lazzpersist` (module-owned H2 persistence)
+  `lazzpersist` (module-owned H2 persistence), `lazzrc3` (compiled against the extracted
+  RC.3 API jar)
+- diagnostics: `lazzapitest` in the API-only sample generates warning/error/critical,
+  repeated, command-failure, task-failure and health-check scenarios
 - update artifacts: `.integration/artifacts/lazz-pvp-v1.jar`, `v2`, `bad-api`,
   `bad-enable`, `bad-disable`, `bad-onload`
 
@@ -59,6 +62,8 @@ The API-only sample is compiled against `libs/lazzengine-api.jar`; it must not i
 node integration/harness.mjs --version 1.21.10 --scenario boot
 node integration/harness.mjs --version 1.21.10 --scenario hotreload
 node integration/harness.mjs --version 1.21.10 --scenario failures
+node integration/harness.mjs --version 1.21.10 --scenario diagnostics
+node integration/harness.mjs --version 1.21.10 --scenario discord
 node integration/harness.mjs --version 1.21.10 --scenario statepolicy
 node integration/harness.mjs --version 1.21.10 --scenario activity
 node integration/harness.mjs --version 1.21.10 --scenario persistence
@@ -86,6 +91,11 @@ and uses `say <token>` markers to synchronize console output.
   rollback, and reload verification without replay.
 - `rollbackfail`: corrupts the captured backup during an `onEnable`-failing update;
   expects `ROLLBACK_FAILED`, a responsive server and affected modules marked `FAILED`.
+- `diagnostics`: reports warning/error/critical, 100 repeats, managed command/task
+  failures and a degraded/recovered health check; verifies grouping, persistence,
+  ownership and admin actions.
+- `discord`: starts a local HTTP mock, routes an error through a webhook destination,
+  verifies duplicate recurrence is not re-sent and a manual test is delivered.
 - `reentrant`: triggers a nested lifecycle request from a real module `onDisable`
   callback and asserts the request is rejected while the outer reload succeeds.
 - `cycles`: repeated reloads with heap/metaspace/classloader/thread diagnostics every 10

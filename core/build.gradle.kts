@@ -23,6 +23,7 @@ dependencies {
 
     testImplementation(kotlin("test-junit5"))
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testImplementation("org.mockito:mockito-core:5.14.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -32,7 +33,7 @@ tasks.test {
         events("passed", "skipped", "failed")
         showStandardStreams = true
     }
-    listOf("lazz.stress", "lazz.gc.test").forEach { property ->
+    listOf("lazz.stress", "lazz.gc.test", "lazz.load.test").forEach { property ->
         System.getProperty(property)?.let { systemProperty(property, it) }
     }
 }

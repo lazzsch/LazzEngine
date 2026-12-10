@@ -38,6 +38,17 @@
   records `FAILED`).
 - [x] Async scheduler thread-pool regression fix.
 - [x] Shutdown config-preservation and recursive-disable propagation fixes.
+- [x] Native diagnostics service, incident fingerprinting/grouping/sanitization and JSONL
+  persistence with restart replay.
+- [x] Health states, passive incident pressure and active off-thread health checks with
+  timeouts and unload cleanup.
+- [x] Public `net.lazz.api.diagnostics` contracts and module-scoped `context.diagnostics`.
+- [x] Discord webhook destinations, routing, rate limits, retries, 429 handling and
+  circuit breaker; local-only mode when disabled.
+- [x] Automatic capture for module/service lifecycle, managed commands/tasks/events,
+  SmartInventory providers and logger throwables.
+- [x] Diagnostics commands, permissions, module health indicators and diagnostics menu.
+- [x] RC.3 consumer compiled against the old API jar loads and runs on RC.4.
 
 ## Explicitly not delivered
 

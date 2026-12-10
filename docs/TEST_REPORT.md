@@ -1,6 +1,6 @@
 # Test Report
 
-Date: 2026-12-03
+Date: 2026-12-03 (V2 base) / 2026-12-10 (RC.4 diagnostics)
 Branch: `feature/lazzengine-v2`
 Environment: Windows 11, JDK 21.0.13.1 (Temurin), Gradle 9.4.1, Kotlin 2.3.20.
 
@@ -9,12 +9,19 @@ Environment: Windows 11, JDK 21.0.13.1 (Temurin), Gradle 9.4.1, Kotlin 2.3.20.
 | Suite | Result |
 |---|---|
 | `:core:compileKotlin` | PASS |
-| `:core:test` | PASS - 58 tests, 56 executed, 2 opt-in skipped, 0 failures |
+| `:core:test` | PASS - 114 tests, 110 executed, 4 opt-in skipped, 0 failures |
 | Opt-in GC + stress suite | PASS - 3/3 |
 | Examples build (`examples/build`) | PASS - 6 projects |
 | `:core:coreLibJar` | PASS |
 | `:api:jar` | PASS - no `net.lazz.core.*` entries |
 | API-only sample (`lazz-api-sample`) on Paper 1.21.10 | PASS - commands, native services, state restore |
+| Diagnostics unit suite | PASS - sanitizer, fingerprint, classifier, repository, dispatcher, Discord HTTP, health checks |
+| Paper diagnostics scenario | PASS - grouping 100 repeats, persistence/replay, commands, export, task/command ownership |
+| Discord mock integration | PASS - first notification sent, duplicate suppressed, test notification delivered |
+| Discord message updates | PASS - 2 posts (incident + test), 2 PATCH updates; no duplicate posts |
+| Diagnostics load suite (opt-in) | PASS - 10k incidents, 100k repeats, 16k concurrent reports, 10k JSONL replay |
+| RC.3-compiled consumer on RC.4 Core | PASS - loaded and command executed without recompilation |
+| Official `:core:build` / `shadowJar` | PASS - `LazzEngine-2.0.0-rc.4.jar` |
 | Paper 1.21.8 isolated server | PASS - boot, modules, API, hot reload v1 -> v2 |
 | Paper 1.21.10 isolated server | PASS - boot, modules, API, hot reload, failures, rollback |
 | API state policy (BEST_EFFORT / STRICT) on Paper | PASS - BEST_EFFORT continues, STRICT aborts before unload and records `FAILED` |
@@ -65,6 +72,21 @@ Environment: Windows 11, JDK 21.0.13.1 (Temurin), Gradle 9.4.1, Kotlin 2.3.20.
 ### Lifecycle (`ModuleLifecycleTest`, 4)
 ### Resources (`ModuleResourceRegistryTest`, 3)
 ### State snapshots (`ModuleStateSnapshotTest`, 6)
+### Diagnostics (`IncidentSanitizerTest` 5, `IncidentFingerprintTest` 4, `IncidentClassifierTest` 2, `IncidentRepositoryTest` 5, `NotificationDispatcherTest` 8, `DiscordWebhookProviderTest` 5, `HealthMonitorTest` 4, `DiagnosticsConfigTest` 1, `DiagnosticsPerformanceTest` 2, `DiagnosticsServiceLoadTest` 2 opt-in)
+- webhook/token/password/Authorization/connection-string/email/IP/path masking;
+- unconventional JWT/API-key/AWS-key/private-key/URL-credential/query-secret masking;
+- mention neutralization, size/depth limits, stack/attribute truncation;
+- stable grouping across UUIDs/timestamps/numbers and distinct failure semantics;
+- asynchronous JSONL persistence, reload, retention, corrupt-line recovery, max size and
+  old-record normalization;
+- dispatcher disabled/eligible/filtered/rate-limit/retry/permanent-failure/queue-saturation
+  paths and message updates;
+- simulated Discord HTTP 200/429/401/403/404/5xx/network behavior and PATCH updates;
+- health check execution, timeout, non-concurrency and unregister;
+- config identity, in-game alerts and Discord update settings;
+- primitive performance: 10k fingerprints in 290 ms, 10k sanitizations in 255 ms;
+- opt-in load suite: 10k incidents, 100k occurrences, concurrent modules, queries,
+  repository write/replay and queue saturation.
 ### Descriptor/JAR (`ModuleJarReaderTest`, 6, `ExampleJarValidationTest`, 1)
 ### Path safety (`ModulePathSafetyTest`, 2)
 ### Compatibility/backups/files (`ApiCompatibilityCheckerTest` 3, `ModuleBackupStoreTest` 1, `ModuleFileOpsTest` 1)
@@ -178,6 +200,91 @@ A backup JAR was corrupted while an `onEnable`-failing update was in flight:
 - affected modules were marked `FAILED` instead of pretending to be healthy;
 - the server did not crash or restart.
 
+## 4.2 Native diagnostics and health (Paper 1.21.10)
+
+Scenario `diagnostics` on the isolated server, no players:
+
+- API-only sample reported `WARNING`, `ERROR`, `CRITICAL`, 100 repeated failures,
+  a managed command exception, a managed task exception and a degraded health check.
+- Repeats produced **one incident with 100 occurrences**, not 100 incidents.
+- Module ownership was resolved for explicit reports, the managed command failure and the
+  module-scheduled task; the task failure did not create a duplicate `TaskService`
+  incident.
+- Persistence: incidents survived restart (`Loaded 6 persisted incidents` on the next
+  run) and were re-grouped/reopened by fingerprint.
+- Administrative actions verified: acknowledge, investigate, resolve, suppress, view,
+  list by severity, sanitized export and Discord status/test.
+- `lazz modules diagnose lazzapisample` remained available while incidents existed.
+
+Scenario `discord` with a local HTTP mock (no real webhook):
+
+- Destination state `READY`; server identity `harness-discord/TESTING`.
+- First error produced one HTTP request.
+- The same error repeated did **not** produce another request
+  (`first=1 second=1`).
+- Manual test notification produced one additional request (`total=2`).
+- Payload contained embeds and empty `allowed_mentions`; no webhook secret was logged.
+
+Failure suite with diagnostics enabled:
+
+- Corrupted/incompatible/onLoad/onEnable updates still preserved SHA-256 hashes.
+- Module disable/enable/reload failures appeared as grouped incidents owned by
+  `lazzpvp` (`Module disable failed`, `Module enable failed`, `Module reload failed`).
+- Server stayed responsive and all 11 modules re-enabled at the end.
+
+RC.3 compatibility:
+
+- `integration/rc3` was compiled against the RC.3 `lazzengine-api.jar` extracted from Git.
+- The unchanged module loaded on the RC.4 Core (`RC3 consumer enabled engine=LazzEngine`)
+  and its command executed (`RC3-CONSUMER ok`).
+
+Live impact (synthetic, no players):
+
+- `lazzmetrics` before notifications: TPS 19.4, MSPT avg 4.77, p95 3.69, threads 65.
+- After the incident/health run: TPS 19.9-20.0, MSPT avg 0.33, p95 0.80, p99 2.29.
+- Diagnostics adds dedicated daemon threads (persistence, dispatcher, health/scheduler);
+  no main-thread HTTP or persistence was observed.
+
+## 4.3 Diagnostics load validation
+
+Opt-in suite (`-Dlazz.load.test=true`), production capture/grouping/query code with a
+mocked Core shell. Conditions are equivalent in-process, not a production server claim.
+
+| Scenario | Measured |
+|---|---|
+| 10,000 distinct incidents | 13,284 ms total; p50 1,271 µs, p95 1,599 µs, p99 2,109 µs |
+| 100,000 repeated occurrences | 2,961 ms total; p95 33 µs; one grouped incident |
+| 8 concurrent module reporters (16,000 reports) | 223 ms |
+| Administrative queries during load | 29 loops, no failure |
+| Heap after load | ~221 MB in the test JVM |
+| JSONL 10,000 records | write 1,697 ms, replay 151 ms, 7.64 MB, 0 drops, 0 failures |
+
+Queue saturation (300 rapid notifications into a 256-slot dispatcher queue) dropped the
+excess instead of growing memory. These numbers are synthetic; TPS/MSPT variation was not
+interpreted as a diagnostics improvement.
+
+## 4.4 Local server homologation (Purpur 1.21.10)
+
+Installed RC4 into `C:\Users\Lazz\Desktop\Principal\DevMine\voxymc\Minecraft_Testes`
+after backing up RC3 and the plugin data folder outside `plugins`.
+
+- RC3 jar was removed; only `LazzEngine-2.0.0-rc.4.jar` remains in `plugins`.
+- Existing `LazzEngine` config/data/modules and VoxyHolograms data were preserved.
+- Server booted to `Done`; diagnostics started with Discord disabled and configured
+  `lazz-local` identity.
+- `VoxyHolograms-0.2.0.jar`, compiled against RC3, loaded without recompilation:
+  `VoxyHolograms started`, API registered, and
+  `Hologramas manuais restaurados: 2 ativo(s)`.
+- No `NoClassDefFoundError`, linkage error or module class-cast error was observed.
+- `/lazz modules health` and `/lazz diagnostics status/list` responded from the console.
+- `sharkautopickup` remained blocked by its pre-existing missing plugin dependencies
+  (Vault, AdvancedEnchantments, RoseStacker, ShopGUIPlus); this is not an RC4 regression.
+- Menus and the hologram hotbar editor could not be exercised headlessly (no connected
+  client); they remain a manual homologation item.
+
+Backup path for this installation:
+`backups/LazzEngine-rc3-20261210-203723`.
+
 ## 5. Memory / hot-reload cycles (Paper 1.21.10)
 
 Harness: `integration/harness.mjs`, no players, flat world, 1 GB heap.
@@ -258,11 +365,14 @@ cd ..\integration; ..\gradlew.bat build
 node integration/harness.mjs --version 1.21.10 --scenario boot
 node integration/harness.mjs --version 1.21.10 --scenario hotreload
 node integration/harness.mjs --version 1.21.10 --scenario failures
+node integration/harness.mjs --version 1.21.10 --scenario diagnostics
+node integration/harness.mjs --version 1.21.10 --scenario discord
 node integration/harness.mjs --version 1.21.10 --scenario statepolicy
 node integration/harness.mjs --version 1.21.10 --scenario activity
 node integration/harness.mjs --version 1.21.10 --scenario persistence
 node integration/harness.mjs --version 1.21.10 --scenario rollbackfail
 node integration/harness.mjs --version 1.21.10 --scenario cycles --cycles 100
+.\gradlew.bat :core:test "-Dlazz.load.test=true" --tests "*DiagnosticsServiceLoadTest"
 ```
 
 The Paper jars and server directories live under `.integration/` (gitignored). See

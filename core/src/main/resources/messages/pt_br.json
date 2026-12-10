@@ -1,4 +1,4 @@
-﻿{
+{
   "command": {
     "_comment": "Placeholders: {command}, {permission}, {seconds}, {time}",
     "not_found": "&cComando '{command}' não encontrado.",
@@ -155,13 +155,13 @@
           "&eClique para atualizar."
         ]
       },
-        "log_button": {
-          "name": "&bConfigurar serviços",
-          "lore": [
-            "&7Ajuste restart, tasks e canais",
-            "&7de verbose/debug dos serviços.",
-            "",
-            "&eClique para abrir o painel."
+      "log_button": {
+        "name": "&bConfigurar serviços",
+        "lore": [
+          "&7Ajuste restart, tasks e canais",
+          "&7de verbose/debug dos serviços.",
+          "",
+          "&eClique para abrir o painel."
         ]
       },
       "messages": {
@@ -695,20 +695,113 @@
       "restart_now": "&c[ALERTA] O servidor esta iniciando o reinicio agora!",
       "kick_message": "&cO servidor esta sendo reiniciado! Aguarde e tente se conectar novamente em breve.",
       "lobby_transfer_timeout_kick_message": "&cA transferencia para o lobby demorou demais. Voce sera desconectado para permitir o reinicio."
-      },
-      "units": {
-        "second": {
-          "one": "{count} segundo",
-          "other": "{count} segundos"
-        }
-      }
     },
+    "units": {
+      "second": {
+        "one": "{count} segundo",
+        "other": "{count} segundos"
+      }
+    }
+  },
   "user": {
     "load": {
       "timeout": "&cTempo limite excedido ao carregar seus dados.\n&7Tente entrar novamente.",
       "loading": "&eCarregando perfil... ({attempts}/{max})",
       "apply_error": "&cErro ao aplicar seus dados. Tente novamente.",
       "unloading": "&cSeu perfil ainda está sendo descarregado.\n&7Tente novamente em alguns segundos."
+    }
+  },
+  "diagnostics": {
+    "no_permission": "&cVoce nao tem permissao: {permission}",
+    "unavailable": "&cO servico de diagnosticos nao esta disponivel.",
+    "reloaded": "&aConfiguracao de diagnosticos recarregada. enabled={enabled} discord={discord}",
+    "status": {
+      "header": "&8[&bDiagnosticos&8] &f{server}",
+      "environment": "&7Ambiente: &f{environment}",
+      "incidents": "&7Incidentes: &f{open} abertos / {total} total",
+      "severities": "&cCriticos: {critical} &6Erros: {error} &eAvisos: {warning}",
+      "health": "&7Modulos degradados: &f{modules} &7servicos indisponiveis: &f{services}",
+      "discord": "&7Discord ativo: &f{enabled} &7pendentes: &f{pending} &7descartadas: &f{dropped}"
+    },
+    "list": {
+      "empty": "&7Nenhum incidente corresponde ao filtro.",
+      "header": "&8[&bDiagnosticos&8] &f{count} incidente(s)",
+      "line": "&8- &f{id} &7[{severity}/{status}] &f{module} &7x{occurrences} &8{message}"
+    },
+    "not_found": "&cIncidente nao encontrado: {id}",
+    "view": {
+      "header": "&8[&bDiagnosticos&8] &f{id}",
+      "source": "&7Modulo: &f{module} &7Servico: &f{service}",
+      "location": "&7Origem: &f{class}.{method} {file}:{line}",
+      "times": "&7Primeiro: &f{first} &7Ultimo: &f{last}",
+      "notification": "&7Notificacao: &f{state}",
+      "causes": "&7Cadeia de causas:",
+      "notes": "&7Notas: &f{notes}"
+    },
+    "action": {
+      "success": "&aIncidente {id}: {action}.",
+      "failed": "&cNao foi possivel atualizar o incidente {id}: {action}."
+    },
+    "export": {
+      "success": "&aRelatorio sanitizado gravado em &f{file}"
+    },
+    "discord": {
+      "header": "&8[&bDiscord&8] &7ativo: &f{enabled}",
+      "none": "&7Nenhum destino configurado.",
+      "metrics": "&7enviadas: &f{sent} &7falhas: &f{failed} &7pendentes: &f{pending} &7descartadas: &f{dropped}",
+      "last_error": "&cUltimo erro: &f{error}",
+      "test_queued": "&aNotificacao de teste enfileirada para &f{destination}.",
+      "test_failed": "&cNao foi possivel enfileirar o teste para &f{destination}."
+    },
+    "usage": {
+      "summary": "&7Uso: /lazz diagnostics <status|list|view|acknowledge|investigate|resolve|suppress|reopen|export|discord|reload>",
+      "view": "&7Uso: /lazz diagnostics view <id>",
+      "suppress": "&7Uso: /lazz diagnostics suppress <id> [minutos] [nota]",
+      "export": "&7Uso: /lazz diagnostics export <id>",
+      "discord": "&7Uso: /lazz diagnostics discord <status|test [destino]>"
+    },
+    "menu": {
+      "title": "&8Diagnosticos & Alertas",
+      "button": {
+        "name": "&bDiagnosticos & Alertas",
+        "summary": "&7Central de incidentes, saude e alertas Discord.",
+        "open": "&eClique para abrir a central de diagnosticos."
+      },
+      "module_health": "&7Saude: &f{status}",
+      "module_incidents": "&7Incidentes ativos: &f{count}",
+      "module_last_error": "&7Ultimo problema: &f{error}",
+      "logs": {
+        "name": "&fLogs"
+      },
+      "reload": {
+        "name": "&fRecarregar configuracao"
+      },
+      "empty": {
+        "name": "&aSem problemas"
+      },
+      "overview": {
+        "name": "&fVisao geral"
+      },
+      "modules": {
+        "name": "&fSaude dos modulos"
+      },
+      "services": {
+        "name": "&fSaude dos servicos"
+      },
+      "filter_severity": {
+        "name": "&fFiltro de gravidade"
+      },
+      "filter_status": {
+        "name": "&fFiltro de status"
+      },
+      "discord": {
+        "name": "&fNotificacoes Discord"
+      }
+    },
+    "detail": {
+      "title": "&8Incidente {id}",
+      "no_stack": "&7Stack trace indisponivel.",
+      "no_causes": "&7Cadeia de causas indisponivel."
     }
   }
 }

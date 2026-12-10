@@ -93,6 +93,51 @@ never appear in a new module's imports.
 
 Legacy modules may continue to receive `Core` and `ModuleService` from `core-lib.jar`.
 
+## 4.1 Diagnostics inside a module
+
+`context.diagnostics` is module-scoped and available without importing Core classes:
+
+```kotlin
+context.diagnostics.error(
+    message = "Failed to update hologram",
+    service = "HologramRenderer",
+    operation = "updateHologram",
+    throwable = exception,
+    attributes = mapOf("hologramId" to hologramId)
+)
+
+context.diagnostics.reportHealth(
+    service = "HologramRenderer",
+    status = HealthStatus.DEGRADED,
+    message = "Packet rendering temporarily unavailable"
+)
+```
+
+Health checks are removed on unload automatically. See [DIAGNOSTICS_API.md](DIAGNOSTICS_API.md)
+and [HEALTH_MONITORING.md](HEALTH_MONITORING.md).
+
+`context.diagnostics` is automatically attributed to the module. Managed module tasks
+also carry the module context through the task adapter. For code outside managed
+boundaries (raw threads, unmanaged listeners, third-party callbacks), capture manually:
+
+```kotlin
+try {
+    runUnmanagedWork()
+} catch (failure: Throwable) {
+    context.diagnostics.error(
+        message = "Unmanaged callback failed",
+        service = "MyWorker",
+        operation = "runUnmanagedWork",
+        throwable = failure
+    )
+    throw failure
+}
+```
+
+Do not both log a throwable and report the same failure unless the messages intentionally
+represent different incidents; the engine groups duplicates, but manual double reports
+still increment occurrences.
+
 Constructor injection supports:
 
 - `Core` / `JavaPlugin`

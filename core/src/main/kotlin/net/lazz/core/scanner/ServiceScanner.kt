@@ -169,6 +169,14 @@ class ServiceScanner(
     private fun runLoadLifecycle() {
         ServiceHookRunner.runLoad(loadMethods, disableMethods) { failure ->
             plugin.logger.severe("Core service initialization failed in @OnLoad: ${failure.message}")
+            plugin.captureDiagnostic(
+                severity = net.lazz.api.diagnostics.DiagnosticSeverity.CRITICAL,
+                message = "Core service initialization failed in @OnLoad",
+                throwable = failure,
+                service = "CoreServices",
+                operation = "onLoad",
+                category = "service-load"
+            )
             scannedInstances.asReversed().filterIsInstance<AutoCloseable>().forEach { resource ->
                 try {
                     resource.close()
@@ -187,11 +195,22 @@ class ServiceScanner(
 
     private fun runEnableLifecycle() {
         enableMethods.forEach { (instance, method) ->
+            val serviceName = instance::class.java.simpleName
             try {
                 method.invoke(instance)
+                plugin.diagnosticsOrNull()?.onServiceLifecycle(serviceName, "ENABLED")
             } catch (ex: Exception) {
                 val cause = (ex as? java.lang.reflect.InvocationTargetException)?.targetException ?: ex
-                plugin.logger.severe("Error in OnEnable of ${instance::class.java.simpleName}: ${cause.message}")
+                plugin.logger.severe("Error in OnEnable of $serviceName: ${cause.message}")
+                plugin.captureDiagnostic(
+                    severity = net.lazz.api.diagnostics.DiagnosticSeverity.CRITICAL,
+                    message = "Core service @OnEnable failed",
+                    throwable = cause,
+                    service = serviceName,
+                    operation = "onEnable",
+                    category = "service-start"
+                )
+                plugin.diagnosticsOrNull()?.onServiceLifecycle(serviceName, "FAILED")
                 throw cause
             }
         }
@@ -199,11 +218,21 @@ class ServiceScanner(
 
     private fun runDisableLifecycle() {
         disableMethods.reversed().forEach { (instance, method) ->
+            val serviceName = instance::class.java.simpleName
             try {
                 method.invoke(instance)
+                plugin.diagnosticsOrNull()?.onServiceLifecycle(serviceName, "DISABLED")
             } catch (ex: Exception) {
-                plugin.logger.severe("Error in OnDisable of ${instance::class.java.simpleName}: ${ex.message}")
-                ex.printStackTrace()
+                val cause = (ex as? java.lang.reflect.InvocationTargetException)?.targetException ?: ex
+                plugin.logger.severe("Error in OnDisable of $serviceName: ${cause.message}")
+                plugin.captureDiagnostic(
+                    severity = net.lazz.api.diagnostics.DiagnosticSeverity.ERROR,
+                    message = "Core service @OnDisable failed",
+                    throwable = cause,
+                    service = serviceName,
+                    operation = "onDisable",
+                    category = "service-disable"
+                )
             }
         }
     }

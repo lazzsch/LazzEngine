@@ -98,6 +98,16 @@ class SyncTaskManager(
             failure = e
             taskService.logger.error("Â§c[SyncTask ERROR] $name")
             e.printStackTrace()
+            if (e.suppressed.none { it is net.lazz.core.services.diagnostics.DiagnosticCaptureMarker }) {
+                taskService.plugin.captureDiagnostic(
+                    severity = net.lazz.api.diagnostics.DiagnosticSeverity.ERROR,
+                    message = "Managed sync task failed: $name",
+                    throwable = e,
+                    service = "TaskService",
+                    operation = name,
+                    category = "task"
+                )
+            }
         }
 
         val duration = System.nanoTime() - start

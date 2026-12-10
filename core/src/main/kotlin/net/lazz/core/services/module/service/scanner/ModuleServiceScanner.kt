@@ -182,7 +182,7 @@ object ModuleServiceScanner {
                         // ================= LIFECYCLE =================
 
                         if (instance is ModuleService) {
-                            container.manager.runModuleCallback { instance.onLoad() }
+                            container.manager.runModuleCallback(container.moduleId, "service-onLoad") { instance.onLoad() }
                         }
 
                     } catch (ex: Exception) {

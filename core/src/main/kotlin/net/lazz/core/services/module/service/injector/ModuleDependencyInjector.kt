@@ -39,6 +39,10 @@ object ModuleDependencyInjector {
                 param == net.lazz.api.module.ModuleContext::class.java -> {
                     container.context ?: error("ModuleContext not available for ${clazz.simpleName}")
                 }
+                param == net.lazz.api.service.TaskServiceApi::class.java &&
+                    container.context != null && ServiceRegistry.has(param.kotlin) -> {
+                    container.context!!.taskServiceForModule(ServiceRegistry[param.kotlin])
+                }
                 container.has(param.kotlin) -> container.get(param.kotlin)
                 ServiceRegistry.has(param.kotlin) -> ServiceRegistry[param.kotlin]
                 else -> error(

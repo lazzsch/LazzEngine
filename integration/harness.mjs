@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 import { createWriteStream, existsSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, unlinkSync, readdirSync, statSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, dirname } from "node:path";
@@ -28,6 +29,70 @@ if (scenario === "persistence") {
     recursive: true,
     force: true
   });
+}
+
+let discordMock = null;
+let discordRequests = [];
+let discordUpdates = [];
+if (scenario === "discord") {
+  const configDir = join(serverDir, "plugins", "LazzEngine");
+  mkdirSync(configDir, { recursive: true });
+  const config = `server:
+  id: "harness-discord"
+  name: "Harness Discord"
+  environment: "TESTING"
+
+diagnostics:
+  enabled: true
+  capture:
+    minimum-severity: "WARNING"
+  storage:
+    enabled: false
+  discord:
+    enabled: true
+    username: "LazzEngine Harness"
+    notifications:
+      new-incidents: true
+      severity-escalation: true
+      resolved-incidents: true
+      recovery: true
+      summaries: false
+    rate-limit:
+      enabled: true
+      minimum-interval-seconds: 0
+      maximum-messages-per-minute: 10
+    message-updates:
+      enabled: true
+      interval-seconds: 15
+    destinations:
+      errors:
+        enabled: true
+        webhook-env: "LAZZ_DISCORD_ERRORS_WEBHOOK"
+        severities:
+          - ERROR
+          - CRITICAL
+        minimum-interval-seconds: 0
+        maximum-messages-per-minute: 10
+`;
+  writeFileSync(join(configDir, "diagnostics.yml"), config);
+
+  discordMock = createServer((request, response) => {
+    let body = "";
+    request.on("data", (chunk) => (body += chunk.toString()));
+    request.on("end", () => {
+      if (request.method === "PATCH") {
+        discordUpdates.push(body);
+      } else {
+        discordRequests.push(body);
+      }
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ id: String(discordRequests.length + discordUpdates.length) }));
+    });
+  });
+  await new Promise((resolve) => discordMock.listen(0, "127.0.0.1", resolve));
+  const port = discordMock.address().port;
+  process.env.LAZZ_DISCORD_ERRORS_WEBHOOK = `http://127.0.0.1:${port}/webhook`;
+  logStream.write(`DISCORD mock=http://127.0.0.1:${port}/webhook\n`);
 }
 
 const javaArgs = ["-Xms512M", "-Xmx1G", "-jar", `paper-${version}.jar`, "--nogui"];
@@ -190,6 +255,7 @@ try {
   await command("lazzprobe tag", `T0-${Date.now()}`, 30_000);
   await command("lazzprobe status", `S0-${Date.now()}`, 30_000);
   await command("lazzapisample", `A0-${Date.now()}`, 30_000);
+  await command("lazzrc3", `RC3-${Date.now()}`, 30_000);
   await command("lazz modules diagnose lazzchat", `C0-${Date.now()}`, 30_000);
   await metricSnapshot("before");
 
@@ -275,6 +341,8 @@ try {
     try { unlinkSync(join(serverDir, "plugins", "LazzEngine", "probe-restore-fail")); } catch {}
 
     await command("lazz modules health", `F-health-${Date.now()}`, 30_000);
+    await command("lazz diagnostics status", `F-diag-status-${Date.now()}`, 30_000);
+    await command("lazz diagnostics list ERROR", `F-diag-list-${Date.now()}`, 30_000);
     await metricSnapshot("failures-after");
   }
 
@@ -394,6 +462,60 @@ try {
     await command("lazzprobe activity-cleanup", `ACT-7-${Date.now()}`, 30_000);
     await command("lazz modules health", `ACT-H-${Date.now()}`, 30_000);
     await command("lazz modules diagnose lazzprobe", `ACT-D-${Date.now()}`, 30_000);
+  }
+
+  if (scenario === "discord") {
+    await command("lazzapitest error", `DC-1-${Date.now()}`, 30_000);
+    await sleep(3_000);
+    const first = discordRequests.length;
+    await command("lazzapitest error", `DC-2-${Date.now()}`, 30_000);
+    await sleep(2_000);
+    const second = discordRequests.length;
+    const updatesFirst = discordUpdates.length;
+    await sleep(15_000);
+    await command("lazzapitest error", `DC-3-${Date.now()}`, 30_000);
+    await sleep(3_000);
+    const updatesSecond = discordUpdates.length;
+    await command("lazz diagnostics discord status", `DC-status-${Date.now()}`, 30_000);
+    await command("lazz diagnostics discord test", `DC-test-${Date.now()}`, 30_000);
+    await sleep(2_000);
+    logStream.write(
+      `DISCORD first=${first} second=${second} updatesFirst=${updatesFirst} ` +
+        `updatesSecond=${updatesSecond} posts=${discordRequests.length} ` +
+        `patches=${discordUpdates.length}\n`
+    );
+    await new Promise((resolve) => discordMock.close(resolve));
+  }
+
+  if (scenario === "diagnostics") {
+    await command("lazzapitest warning", `DG-w-${Date.now()}`, 30_000);
+    await command("lazzapitest error", `DG-e-${Date.now()}`, 30_000);
+    await command("lazzapitest critical", `DG-c-${Date.now()}`, 30_000);
+    await command("lazzapitest repeat", `DG-r-${Date.now()}`, 60_000);
+    await command("lazzapitest fail", `DG-f-${Date.now()}`, 30_000);
+    await command("lazzapitest taskfail", `DG-tf-${Date.now()}`, 30_000);
+    await command("lazzapitest health", `DG-h-${Date.now()}`, 30_000);
+
+    // Health check interval is 30s; wait for at least one DEGRADED evaluation.
+    await sleep(35_000);
+    await command("lazzapitest recover", `DG-rec-${Date.now()}`, 30_000);
+    await sleep(2_000);
+
+    await command("lazz diagnostics status", `DG-status-${Date.now()}`, 30_000);
+    await command("lazz diagnostics list", `DG-list-${Date.now()}`, 30_000);
+    await command("lazz diagnostics list ERROR", `DG-list-error-${Date.now()}`, 30_000);
+    await command("lazz diagnostics view LZ-000003", `DG-view-${Date.now()}`, 30_000);
+    await command("lazz diagnostics acknowledge LZ-000001", `DG-ack-${Date.now()}`, 30_000);
+    await command("lazz diagnostics investigate LZ-000002", `DG-inv-${Date.now()}`, 30_000);
+    await command("lazz diagnostics resolve LZ-000002", `DG-res-${Date.now()}`, 30_000);
+    await command("lazz diagnostics suppress LZ-000005 1", `DG-sup-${Date.now()}`, 30_000);
+    await command("lazz diagnostics export LZ-000003", `DG-exp-${Date.now()}`, 30_000);
+    await command("lazz diagnostics discord status", `DG-discord-${Date.now()}`, 30_000);
+    await command("lazz diagnostics discord test", `DG-discord-test-${Date.now()}`, 30_000);
+    await command("lazz diagnostics reload", `DG-reload-${Date.now()}`, 30_000);
+    await command("lazz modules health", `DG-health-${Date.now()}`, 30_000);
+    await command("lazz modules diagnose lazzapisample", `DG-diag-${Date.now()}`, 30_000);
+    await metricSnapshot("diagnostics");
   }
 
   if (scenario === "rollbackfail") {

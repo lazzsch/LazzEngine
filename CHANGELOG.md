@@ -1,5 +1,67 @@
 # Changelog
 
+## v2.0.0-rc.4 - Native diagnostics, incident management and Discord alerts
+
+### Added
+
+- Native `DiagnosticsService` with public `net.lazz.api.diagnostics.DiagnosticsApi`.
+- Incident model with severity (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`),
+  administrative status (`OPEN`, `ACKNOWLEDGED`, `INVESTIGATING`, `RESOLVED`,
+  `SUPPRESSED`), occurrences, first/last seen, server identity, module/service/operation,
+  sanitized exception details, cause chain, attributes and notification state.
+- Fingerprint grouping with UUID/id/timestamp/number normalization; repeated errors
+  increment occurrences instead of creating duplicates or Discord spam.
+- Automatic capture for module lifecycle, native service lifecycle, managed commands,
+  managed tasks, managed events, SmartInventory providers and module logger errors.
+  Module-scheduled tasks are attributed through a per-module `TaskServiceApi` adapter.
+- JSONL persistence with async bounded writes, schema version, daily segments, retention,
+  corrupt-line recovery, final flush and restart replay.
+- Sanitization for webhooks, tokens, passwords, Authorization headers, connection strings,
+  emails, IPs and local user paths; secondary sanitization before Discord delivery.
+- Health states (`HEALTHY`, `DEGRADED`, `UNHEALTHY`, `FAILED`, `STARTING`, `STOPPING`,
+  `DISABLED`, `UNKNOWN`), passive incident pressure, owner health reports and active
+  off-thread checks with timeout, interval and concurrency control.
+- Module-scoped `context.diagnostics`; health checks are tracked as module resources and
+  removed on unload.
+- Optional Discord webhook provider with multiple destinations, severity/module/service
+  routing, per-destination rate limits, bounded queue, retries, HTTP 429 support,
+  circuit breaker and `allowed_mentions` safety.
+- Statistics, sanitized report export, public diagnostic events, `Diagnostics & Alerts`
+  menu button, module health indicators and a diagnostics centre with severity/status
+  filters and incident actions.
+- `/lazz diagnostics status|list|view|acknowledge|investigate|resolve|suppress|reopen|export|discord|reload|menu`.
+- New permissions `lazzengine.diagnostics.*`.
+
+### Refinements for local homologation
+
+- Main menu diagnostics indicator now shows engine state, active/critical/error/warning
+  counts, degraded modules, unavailable services, server identity and the latest incident;
+  it updates in place through the RC.3 dynamic SmartInventory path.
+- Added optional in-game alerts: chat, action bar, sound, minimum severity, per-player
+  cooldown and login summaries, restricted by `lazzengine.diagnostics.notify`. Chat lines
+  are clickable to incident details.
+- Added a diagnostics settings menu for non-secret capture, severity, grouping, retention,
+  health, in-game and Discord options, with validation, clamping, backup and hot reload.
+- Discord message updates: create with `wait=true`, store incident/destination/message id,
+  PATCH occurrence/status changes at a configurable interval, fall back to summaries.
+- Server identity is shown in the main indicator, details, exports and Discord embeds;
+  stable id/name/network/environment/region/instance are distinct.
+- Expanded sanitization for URL credentials, query secrets, JWT, AWS keys, common API
+  tokens and private-key blocks.
+- Added load tests for 10k retained incidents, 100k occurrences, concurrent modules,
+  queue saturation, administrative queries, repository write/replay and disk growth.
+- Improved repeated-occurrence performance by skipping stack re-sanitization and
+  coalescing menu refreshes.
+
+### Compatibility
+
+- Additive RC.4 API. A consumer compiled against `lazzengine-api:2.0.0-rc.3` loads and
+  runs on the RC.4 Core without recompilation (validated with the isolated Paper harness).
+- Existing SmartInventory, ModuleContext, Language, Log, File, Task, module-management
+  and public API contracts remain in place.
+- `production` guard value is unchanged; no artifact was published and no commit/push was
+  performed.
+
 ## v2.0.0-rc.3 - Dynamic SmartInventory rendering (release candidate)
 
 - Confirmed RC.2 flicker came from `refresh()` recreating Bukkit inventories and calling

@@ -373,6 +373,14 @@ class ModuleCommandRegistry(
             sendConfiguredMessage(config, sender, "§cInternal error.")
             logger.error("[Module:$moduleId] Error executing ${config.name}: ${ex.message}")
             ex.printStackTrace()
+            plugin.captureDiagnostic(
+                severity = net.lazz.api.diagnostics.DiagnosticSeverity.ERROR,
+                message = "Managed command failed: ${config.name}",
+                throwable = ex,
+                moduleId = moduleId,
+                operation = config.name,
+                category = "command"
+            )
         }
     }
 

@@ -1,10 +1,10 @@
 # LazzEngine V2 - Release Candidate
 
 Status: **release candidate, not production-approved**. This document records the
-evidence collected for `2.0.0-rc.1`. It does not authorize publishing artifacts, pushing
+evidence collected for `2.0.0-rc.4`. It does not authorize publishing artifacts, pushing
 branches, enabling `production=true`, or deploying to a live server.
 
-- Version: `2.0.0-rc.1`
+- Version: `2.0.0-rc.4`
 - Branch: `feature/lazzengine-v2`
 - `core/version.txt`: `production=false` (unchanged)
 - Target: Paper 1.21.10 (`api-version: 1.21`), also booted on Paper 1.21.8
@@ -27,7 +27,7 @@ restart, smartinventory, task, user) remain in the Core and keep their lifecycle
 ### Build and unit tests
 
 - `:core:compileKotlin`: PASS.
-- `:core:test`: 58 tests, 56 executed, 2 opt-in skipped, 0 failures.
+- `:core:test`: 114 tests, 110 executed, 4 opt-in skipped, 0 failures.
 - `:core:coreLibJar`: PASS.
 - `:api:jar`: PASS, no Core classes.
 - `examples/build`: PASS.
@@ -55,10 +55,30 @@ restart, smartinventory, task, user) remain in the Core and keep their lifecycle
   responsive and affected modules were marked `FAILED`.
 - 100/100 and 1000/1000 live reloads: 0 Paper ERROR lines in the 1000-cycle run,
   stable heap/metaspace/classloader/thread counts after diagnostic GC.
-- Final `2.0.0-rc.1` rerun with 11 modules: 100/100 reloads, average 2851 ms, max
+- Final `2.0.0-rc.4` rerun with 11 modules: 100/100 reloads, average 2851 ms, max
   3014 ms, heap 227 MB / metaspace 141 MB after GC, 11 `ModuleClassLoader` rows, 0 real
   ERROR lines.
-- Paper 1.21.8 also booted and hot-reloaded v1 -> v2 with the same 11 modules.
+- Paper 1.21.8 booted with the official RC.4 jar (12 modules, including the
+  RC.3-compiled consumer); hot reload was revalidated on 1.21.10.
+- Diagnostics: 100-repeat burst grouped into one incident; command and module task
+  failures attributed to `lazzapisample`; JSONL incidents survived restart; admin actions
+  and sanitized export verified.
+- Discord mock: first error sent one request, duplicate recurrence sent none, manual test
+  sent one; local-only mode works with Discord disabled.
+- Discord updates: 2 posts (incident + test) and 2 PATCH updates; duplicate recurrence did
+  not create extra posts.
+- Load suite: 10k incidents, 100k repeated occurrences, 16k concurrent reports, 10k JSONL
+  write/replay, queue saturation; metrics in `docs/BENCHMARKS.md`.
+- Main-menu indicator, in-game alert settings, diagnostics settings menu and server
+  identity display are implemented; graphical validation remains a manual homologation
+  step.
+- Local Purpur 1.21.10 server updated to RC4: RC3 removed, existing config/data/modules
+  preserved, VoxyHolograms 0.2.0 loaded and restored 2 holograms without recompilation;
+  diagnostics commands responded. Backup:
+  `backups/LazzEngine-rc3-20261210-203723`.
+- RC.3-compiled consumer loaded and ran on RC.4 without recompilation.
+- `:core:build` produced the official `LazzEngine-2.0.0-rc.4.jar`; `:api:verifyPublicApiJar`
+  passed (no Core classes).
 
 Detailed logs and numbers: `docs/TEST_REPORT.md` and `docs/BENCHMARKS.md`.
 
@@ -73,6 +93,11 @@ Detailed logs and numbers: `docs/TEST_REPORT.md` and `docs/BENCHMARKS.md`.
 - No database schema migration/rollback contract; the persistence demo covers
   module-owned transactions only.
 - Command-tree changes with connected clients were not tested.
+- Diagnostics menus were not validated with a graphical client; runtime scenarios were
+  headless console/API tests.
+- Diagnostics scale beyond the 100-repeat live burst and the 10k primitive benchmark was
+  not measured.
+- No automatic external Minecraft log interception (`external-logs` remains false).
 - No automatic dependency download, signatures, or trust policy.
 
 ## Release checklist
@@ -82,7 +107,7 @@ Detailed logs and numbers: `docs/TEST_REPORT.md` and `docs/BENCHMARKS.md`.
 - [x] External modules can compile against `lazzengine-api` only.
 - [x] Unit tests and isolated Paper scenarios pass.
 - [x] Failure, rollback, activity, persistence and state-policy evidence recorded.
-- [x] Version bumped to `2.0.0-rc.1`.
+- [x] Version bumped to `2.0.0-rc.4`.
 - [ ] Production approval (requires real-player/production evidence).
 - [ ] Publish artifacts.
 - [ ] Push branch / merge.

@@ -96,6 +96,32 @@ class LogService(val plugin: Core) : net.lazz.api.service.LogServiceApi {
         plugin.logger.severe("[$prefix] $msg")
     }
 
+    fun error(prefix: String, msg: String, throwable: Throwable?, moduleId: String? = null) {
+        plugin.logger.severe("[$prefix] $msg: ${throwable?.message ?: "no message"}")
+        if (throwable == null && moduleId == null) return
+        plugin.captureDiagnostic(
+            severity = net.lazz.api.diagnostics.DiagnosticSeverity.ERROR,
+            message = msg,
+            throwable = throwable,
+            moduleId = moduleId,
+            service = if (moduleId == null) prefix else null,
+            category = if (moduleId == null) "service-log" else "module-log"
+        )
+    }
+
+    fun warn(prefix: String, msg: String, throwable: Throwable?, moduleId: String? = null) {
+        plugin.logger.warning("[$prefix] $msg: ${throwable?.message ?: "no message"}")
+        if (throwable == null && moduleId == null) return
+        plugin.captureDiagnostic(
+            severity = net.lazz.api.diagnostics.DiagnosticSeverity.WARNING,
+            message = msg,
+            throwable = throwable,
+            moduleId = moduleId,
+            service = if (moduleId == null) prefix else null,
+            category = "degraded"
+        )
+    }
+
     override fun warn(prefix: String, msg: String) {
         plugin.logger.warning("[$prefix] $msg")
     }

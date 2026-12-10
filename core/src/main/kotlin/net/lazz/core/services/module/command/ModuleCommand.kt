@@ -1,6 +1,8 @@
 package net.lazz.core.services.module.command
 
 import net.lazz.core.services.language.CoreMessageResolver
+import net.lazz.core.services.diagnostics.DiagnosticsCommand
+import net.lazz.core.services.diagnostics.DiagnosticsService
 import net.lazz.core.services.module.ModulePermissions
 import net.lazz.core.services.module.ModuleService
 import net.lazz.core.services.module.data.ModuleActionResult
@@ -29,14 +31,24 @@ class ModuleCommand(
         label: String,
         args: Array<String>
     ): Boolean {
-        if (!hasPermission(sender)) {
-            return true
-        }
-
         val effectiveArgs = if (args.firstOrNull()?.equals("modules", ignoreCase = true) == true) {
             args.drop(1).toTypedArray()
         } else {
             args
+        }
+
+        if (effectiveArgs.firstOrNull()?.lowercase() in setOf("diagnostics", "diag")) {
+            val service = moduleService.plugin.diagnosticsOrNull()
+            if (service == null) {
+                sender.sendMessage(messages.get(sender, "diagnostics.unavailable"))
+            } else {
+                DiagnosticsCommand(service).execute(sender, effectiveArgs.drop(1).toTypedArray())
+            }
+            return true
+        }
+
+        if (!hasPermission(sender)) {
+            return true
         }
 
         if (effectiveArgs.isEmpty()) {

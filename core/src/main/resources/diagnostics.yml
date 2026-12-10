@@ -1,0 +1,104 @@
+# LazzEngine diagnostics configuration.
+# This file is intentionally separate from the build production guard.
+server:
+  id: "lazz-local"
+  name: "LazzEngine Local"
+  network: ""
+  environment: "DEVELOPMENT"
+  region: ""
+  instance-id: ""
+  description: ""
+
+diagnostics:
+  enabled: true
+
+  capture:
+    minimum-severity: "WARNING"
+    module-lifecycle: true
+    service-lifecycle: true
+    managed-tasks: true
+    managed-events: true
+    managed-commands: true
+    managed-callbacks: true
+    logger-errors: true
+    external-logs: false
+
+  storage:
+    enabled: true
+    retention-days: 30
+    maximum-incidents: 10000
+    maximum-stacktrace-lines: 80
+
+  grouping:
+    enabled: true
+    reopen-resolved: true
+    summary-interval-seconds: 300
+
+  health:
+    enabled: true
+    default-interval-seconds: 30
+    default-timeout-seconds: 5
+    failure-threshold: 3
+
+  notifications:
+    in-game:
+      enabled: true
+      chat: true
+      action-bar: false
+      sound: true
+      sound-name: "entity.experience_orb.pickup"
+      minimum-severity: "WARNING"
+      cooldown-seconds: 60
+      notify-on-login: true
+      login-summary: true
+      recovery: false
+      summary-limit: 5
+
+  discord:
+    enabled: false
+    username: "LazzEngine Diagnostics"
+    avatar-url: ""
+
+    notifications:
+      new-incidents: true
+      severity-escalation: true
+      resolved-incidents: true
+      recovery: true
+      startup: false
+      shutdown: false
+      summaries: true
+
+    rate-limit:
+      enabled: true
+      minimum-interval-seconds: 60
+      maximum-messages-per-minute: 10
+
+    message-updates:
+      enabled: true
+      interval-seconds: 60
+
+    # Webhook URLs are secrets. Prefer webhook-env over webhook-url.
+    destinations:
+      critical:
+        enabled: true
+        webhook-env: "LAZZ_DISCORD_CRITICAL_WEBHOOK"
+        severities:
+          - CRITICAL
+        minimum-interval-seconds: 0
+        maximum-messages-per-minute: 10
+
+      errors:
+        enabled: true
+        webhook-env: "LAZZ_DISCORD_ERRORS_WEBHOOK"
+        severities:
+          - ERROR
+        minimum-interval-seconds: 30
+        maximum-messages-per-minute: 10
+
+      warnings:
+        enabled: false
+        webhook-env: "LAZZ_DISCORD_WARNINGS_WEBHOOK"
+        severities:
+          - WARNING
+        minimum-interval-seconds: 60
+        maximum-messages-per-minute: 5

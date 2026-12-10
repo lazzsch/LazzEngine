@@ -2,6 +2,9 @@ package net.lazz.core.services.module.menu
 
 import net.lazz.core.Core
 import net.lazz.core.services.language.CoreMessageResolver
+import net.lazz.core.services.diagnostics.DiagnosticsMenu
+import net.lazz.core.services.diagnostics.DiagnosticsPermissions
+import net.lazz.core.services.diagnostics.DiagnosticsService
 import net.lazz.core.services.log.LogMenu
 import net.lazz.core.services.module.ModulePermissions
 import net.lazz.core.services.module.ModuleService
@@ -19,6 +22,7 @@ import org.bukkit.persistence.PersistentDataType
 class ModuleMenu(plugin: Core) {
 
     private val manager = plugin.services.get<ModuleService>()
+    private val diagnostics = plugin.diagnosticsOrNull()
     private val messages = CoreMessageResolver(plugin)
     private val moduleIdKey = NamespacedKey(plugin, "module_menu_id")
 
@@ -34,7 +38,7 @@ class ModuleMenu(plugin: Core) {
             player = player,
             isPaginated = true,
             syncMode = SmartInventory.SyncMode.SYNCED,
-            syncChannels = setOf("modules"),
+            syncChannels = setOf("modules", "diagnostics"),
             closeName = controls.closeName,
             pageName = controls.pageName,
             prevPageName = controls.prevPageName,
@@ -126,7 +130,77 @@ class ModuleMenu(plugin: Core) {
             })
         }
 
+        menu.setControlItem(SmartInventory.SlotType.RIGHT_2, { createDiagnosticsButton(player) }) {
+            if (!DiagnosticsPermissions.allows(player, DiagnosticsPermissions.VIEW)) {
+                player.sendMessage(
+                    messages.get(
+                        player,
+                        "module.shared.no_permission",
+                        "permission" to DiagnosticsPermissions.VIEW
+                    )
+                )
+                return@setControlItem
+            }
+            val target = it.whoClicked as? Player ?: return@setControlItem
+            DiagnosticsMenu(manager.plugin.services.get<DiagnosticsService>()).open(target)
+        }
+
         menu.open()
+    }
+
+    private fun createDiagnosticsButton(player: Player): ItemStack {
+        val statistics = diagnostics?.statistics()
+        val critical = statistics?.criticalIncidents ?: 0
+        val errors = statistics?.errorIncidents ?: 0
+        val warnings = statistics?.warningIncidents ?: 0
+        val state = when {
+            critical > 0 -> "§cCRITICAL"
+            errors > 0 -> "§6ERROR"
+            warnings > 0 || (statistics?.degradedModules ?: 0) > 0 -> "§eWARNING"
+            else -> "§aHEALTHY"
+        }
+        val material = when {
+            critical > 0 -> Material.REDSTONE_BLOCK
+            errors > 0 -> Material.ORANGE_DYE
+            warnings > 0 || (statistics?.degradedModules ?: 0) > 0 -> Material.YELLOW_DYE
+            else -> Material.EMERALD
+        }
+        val lastIncident = diagnostics?.query(limit = 1, sort = DiagnosticsService.Sort.RECENT)?.firstOrNull()
+        val server = diagnostics?.serverInfo()
+        return ItemStack(material).apply {
+            val meta = itemMeta ?: return@apply
+            meta.setDisplayName(messages.get(player, "diagnostics.menu.button.name"))
+            meta.lore = buildList {
+                add(messages.get(player, "diagnostics.menu.button.summary"))
+                add("")
+                add("§7Engine state: $state")
+                server?.let {
+                    add("§7Server: §f${it.name} §8[${it.id}]")
+                    add("§7Environment: §f${it.environment}" +
+                        (it.region?.let { region -> " §7Region: §f$region" } ?: "") +
+                        (it.network?.let { network -> " §7Network: §f$network" } ?: ""))
+                    it.instanceId?.let { instance -> add("§7Instance: §f$instance") }
+                }
+                add("§7Active incidents: §f${statistics?.openIncidents ?: 0}")
+                add("§cCritical: $critical §6Errors: $errors §eWarnings: $warnings")
+                add("§7Degraded modules: §f${statistics?.degradedModules ?: 0}")
+                add("§7Unavailable services: §f${statistics?.unavailableServices ?: 0}")
+                add("§7Pending Discord: §f${statistics?.pendingNotifications ?: 0}")
+                if (lastIncident != null) {
+                    add("")
+                    add("§7Last incident: §f${lastIncident.shortId} §8[${lastIncident.severity}]")
+                    add("§7${lastIncident.moduleId ?: lastIncident.service ?: "core"}: §f${lastIncident.message.take(60)}")
+                } else {
+                    add("")
+                    add("§7Last incident: §anone")
+                }
+                add("")
+                add(messages.get(player, "diagnostics.menu.button.open"))
+            }
+            meta.addEnchant(Enchantment.UNBREAKING, 1, true)
+            meta.addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES)
+            itemMeta = meta
+        }
     }
 
     private fun createModuleItem(player: Player, module: ModuleView): ItemStack {
@@ -165,6 +239,17 @@ class ModuleMenu(plugin: Core) {
                 add(messages.get(player, "module.menu.item.version", "value" to module.version))
                 add("")
                 add(statusText(player, module.enabled))
+
+                diagnostics?.healthForModule(module.id)?.let { health ->
+                    add("")
+                    add(messages.get(player, "diagnostics.menu.module_health", "status" to health.status))
+                    val active = diagnostics.incidentsForModule(module.id, 100)
+                        .count { it.status != net.lazz.api.diagnostics.DiagnosticStatus.RESOLVED }
+                    add(messages.get(player, "diagnostics.menu.module_incidents", "count" to active))
+                    health.lastError?.let { error ->
+                        add(messages.get(player, "diagnostics.menu.module_last_error", "error" to error.take(60)))
+                    }
+                }
 
                 if (isBroken) {
                     add("")

@@ -219,7 +219,27 @@ class ModuleService(
     private fun <T> withLock(id: String, block: () -> T): T =
         lifecycleCoordinator.run(id, Bukkit.isPrimaryThread(), block)
 
-    internal fun <T> runModuleCallback(block: () -> T): T = lifecycleCoordinator.asCallback(block)
+    internal fun <T> runModuleCallback(
+        moduleId: String? = null,
+        operation: String = "callback",
+        block: () -> T
+    ): T {
+        val diagnostics = plugin.diagnosticsOrNull()
+        if (diagnostics == null || moduleId == null) {
+            return lifecycleCoordinator.asCallback(block)
+        }
+        val version = descriptions[key(moduleId)]?.version
+        val context = net.lazz.core.services.diagnostics.IncidentContext(
+            sourceType = net.lazz.api.diagnostics.DiagnosticSourceType.MODULE,
+            moduleId = moduleId,
+            moduleVersion = version,
+            operation = operation,
+            category = "module-callback"
+        )
+        return diagnostics.withContext(context) {
+            lifecycleCoordinator.asCallback(block)
+        }
+    }
 
     private fun async(block: () -> Unit): CompletableFuture<Void> {
         return CompletableFuture.runAsync(block, moduleExecutor)
@@ -942,10 +962,11 @@ class ModuleService(
             moduleContexts[key] = context
             modules[key] = module
 
-            callSyncVoid { runModuleCallback { module.onLoad() } }
+            callSyncVoid { runModuleCallback(desc.id, "onLoad") { module.onLoad() } }
 
             lifecycle.markLoadTime(System.currentTimeMillis() - startedAt)
             lifecycle.transition(ModuleState.LOADED, "onLoad completed")
+            plugin.diagnosticsOrNull()?.onModuleLifecycle(desc.id, desc.version, "LOADED")
 
             logger.debug("Loaded: ${desc.id} v${desc.version} (generation ${lifecycle.generation})")
             return true
@@ -954,6 +975,15 @@ class ModuleService(
             val reason = "${ex.javaClass.simpleName}: ${ex.message ?: "no message"}"
             plugin.error("Error loading ${desc.id}: $reason")
             ex.printStackTrace()
+            plugin.captureDiagnostic(
+                severity = net.lazz.api.diagnostics.DiagnosticSeverity.CRITICAL,
+                message = "Module load failed",
+                throwable = ex,
+                moduleId = desc.id,
+                operation = "load",
+                category = "module-load"
+            )
+            plugin.diagnosticsOrNull()?.onModuleLifecycle(desc.id, desc.version, "FAILED")
             cleanupLoadState(key)
             lifecycle.fail(reason)
             return false
@@ -1330,7 +1360,7 @@ class ModuleService(
                 callSyncVoid {
                     context.namedServices.values.forEach { service ->
                         if (service is ModuleService) {
-                            runModuleCallback { service.onEnable() }
+                            runModuleCallback(desc.id, "service-onEnable") { service.onEnable() }
                         }
                     }
                 }
@@ -1338,7 +1368,7 @@ class ModuleService(
                 // ================= MODULE ENABLE =================
 
                 moduleEnableStarted = true
-                callSyncVoid { runModuleCallback { module.onEnable() } }
+                callSyncVoid { runModuleCallback(desc.id, "onEnable") { module.onEnable() } }
 
                 // ================= LANGUAGE =================
 
@@ -1351,6 +1381,7 @@ class ModuleService(
 
                 success = true
                 lifecycle.clearError()
+                plugin.diagnosticsOrNull()?.onModuleLifecycle(desc.id, desc.version, "ENABLED")
                 lifecycle.transition(ModuleState.ENABLED, "onEnable completed")
 
                 if (!silent) {
@@ -1363,6 +1394,15 @@ class ModuleService(
                 val reason = "${ex.javaClass.simpleName}: ${ex.message ?: "no message"}"
                 plugin.error("Error enabling ${desc.id}: $reason")
                 ex.printStackTrace()
+                plugin.captureDiagnostic(
+                    severity = net.lazz.api.diagnostics.DiagnosticSeverity.ERROR,
+                    message = "Module enable failed",
+                    throwable = ex,
+                    moduleId = desc.id,
+                    operation = "enable",
+                    category = "module-enable"
+                )
+                plugin.diagnosticsOrNull()?.onModuleLifecycle(desc.id, desc.version, "FAILED")
                 lifecycle.fail(reason)
             } finally {
                 if (success) {
@@ -1409,7 +1449,7 @@ class ModuleService(
     private fun disableModuleRuntime(module: ModuleModel) {
         callSyncVoid {
             try {
-                runModuleCallback { module.onDisable() }
+                runModuleCallback(module.id, "onDisable") { module.onDisable() }
             } finally {
                 (module as? AbstractModule)?.disableRuntime()
             }
@@ -1744,6 +1784,7 @@ class ModuleService(
                 success = true
                 lifecycle.transition(ModuleState.DISABLED, "disabled")
                 lastResourceErrors.remove(key)
+                plugin.diagnosticsOrNull()?.onModuleLifecycle(id, descriptions[key]?.version, "DISABLED")
 
                 if (!silent) logger.info("Disabled: $id")
 
@@ -1751,6 +1792,14 @@ class ModuleService(
                 val reason = "${ex.javaClass.simpleName}: ${ex.message ?: "no message"}"
                 logger.error("Error disabling $id: $reason")
                 ex.printStackTrace()
+                plugin.captureDiagnostic(
+                    severity = net.lazz.api.diagnostics.DiagnosticSeverity.ERROR,
+                    message = "Module disable failed",
+                    throwable = ex,
+                    moduleId = id,
+                    operation = "disable",
+                    category = "module-disable"
+                )
                 lifecycle.fail(reason)
             } finally {
                 enabled.remove(key)
@@ -1958,9 +2007,18 @@ class ModuleService(
                 }
 
                 logger.info("Unloaded: $id")
+                plugin.diagnosticsOrNull()?.onModuleLifecycle(id, descriptions[key]?.version, "UNLOADED")
             } catch (ex: Exception) {
                 val reason = "${ex.javaClass.simpleName}: ${ex.message ?: "no message"}"
                 logger.error("Error unloading $id: $reason")
+                plugin.captureDiagnostic(
+                    severity = net.lazz.api.diagnostics.DiagnosticSeverity.ERROR,
+                    message = "Module unload failed",
+                    throwable = ex,
+                    moduleId = id,
+                    operation = "unload",
+                    category = "module-unload"
+                )
                 lifecycleOf(key).fail(reason)
             } finally {
                 notifyMenuStateChanged()
@@ -2473,6 +2531,11 @@ class ModuleService(
                 startedAt = startedAt,
                 durationMs = duration
             )
+            plugin.diagnosticsOrNull()?.onModuleLifecycle(
+                preparation.target,
+                descriptions[key(preparation.target)]?.version,
+                "ENABLED"
+            )
 
             return ReloadExecution(true, ReloadOutcome.SUCCESS, null, null, duration)
 
@@ -2480,6 +2543,14 @@ class ModuleService(
             val cause = "${ex.javaClass.simpleName}: ${ex.message ?: "no message"}"
             logger.error("Reload of ${preparation.target} failed: $cause")
             ex.printStackTrace()
+            plugin.captureDiagnostic(
+                severity = net.lazz.api.diagnostics.DiagnosticSeverity.ERROR,
+                message = "Module reload failed",
+                throwable = ex,
+                moduleId = preparation.target,
+                operation = "reload",
+                category = "module-reload"
+            )
 
             val rollbackError = rollbackReload(preparation)
             val duration = System.currentTimeMillis() - startedAt

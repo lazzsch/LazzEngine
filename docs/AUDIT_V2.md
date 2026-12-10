@@ -227,6 +227,27 @@ The isolated Paper environment exposed issues that unit tests could not:
 - Rollback failure was reproduced by corrupting the captured backup: outcome
   `ROLLBACK_FAILED`, server responsive, affected modules marked `FAILED`.
 
+### Diagnostics integration (2026-12-10)
+
+- Diagnostics was added as a native `@Service`, not a separate plugin; native services
+  remain in `net.lazz.core.services`.
+- Logging was extended additively: `ModuleLogger.error(msg, throwable)` routes through the
+  logger but creates one module-owned incident when a throwable is supplied.
+- Automatic capture was attached to module/service lifecycle, managed commands, managed
+  tasks, event listeners, SmartInventory providers and module logger errors. Original
+  exceptions are still propagated; diagnostics only observes.
+- Module-scheduled tasks use a per-module `TaskServiceApi` adapter so ownership is known
+  without package-name guessing. A marker prevents a duplicate generic `TaskService`
+  incident for the same failure.
+- Incident grouping produced one incident for a 100-repeat burst; persistence survived a
+  restart and replayed/resumed occurrences.
+- Discord delivery was validated against a local HTTP mock: duplicate recurrence did not
+  issue another request, and a manual test produced one.
+- An RC.3-compiled consumer loaded and ran unchanged on the RC.4 Core.
+- Diagnostics uses dedicated daemon threads; no HTTP, disk write or health check runs on
+  the main thread. The diagnostics service has fallbacks for config, persistence,
+  notifications and health-monitor failures.
+
 ### Remaining limitations
 
 - No real players or production worlds.

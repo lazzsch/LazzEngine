@@ -102,6 +102,16 @@ class AsyncTaskManager(
             failure = e
             taskService.logger.error("[Task ERROR] ${task.name}")
             e.printStackTrace()
+            if (e.suppressed.none { it is net.lazz.core.services.diagnostics.DiagnosticCaptureMarker }) {
+                taskService.plugin.captureDiagnostic(
+                    severity = net.lazz.api.diagnostics.DiagnosticSeverity.ERROR,
+                    message = "Managed async task failed: ${task.name}",
+                    throwable = e,
+                    service = "TaskService",
+                    operation = task.name,
+                    category = "task"
+                )
+            }
         }
 
         val duration = System.nanoTime() - start

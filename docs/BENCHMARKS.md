@@ -137,7 +137,51 @@ The opt-in 1000-cycle run **completed successfully**:
 The diagnostic `GC.run` was used only at measurement checkpoints, never as a production
 remedy.
 
-## 8. Not measured
+## 8. Diagnostics overhead (measured)
+
+Primitive unit benchmarks (`DiagnosticsPerformanceTest`, JDK 21, desktop):
+
+| Operation | 10,000 calls |
+|---|---:|
+| Fingerprint + stack normalization | **290 ms** (~29 µs/call) |
+| Message sanitization (secrets/UUID/IP/path) | **255 ms** (~26 µs/call) |
+
+Live Paper 1.21.10, no players, API/health/incident scenario:
+
+| Point | TPS | MSPT avg | p95 | p99 | Threads |
+|---|---:|---:|---:|---:|---:|
+| Before incident run | 19.4 | 4.77 | 3.69 | 175.85 | 65 |
+| After 100 repeats + health + Discord disabled | 19.9-20.0 | 0.33 | 0.80 | 2.29 | 61 |
+
+The 100-repeat burst produced one grouped incident with 100 occurrences. Persistence and
+notification work occur on dedicated daemon threads. These are synthetic numbers, not
+player-capacity claims.
+
+### Infrastructure load tests (opt-in `-Dlazz.load.test=true`)
+
+Production capture/grouping/query code with a mocked Core shell:
+
+| Scenario | Result |
+|---|---|
+| 10,000 distinct incidents | 13,284 ms total; p50 1,271 µs, p95 1,599 µs, p99 2,109 µs |
+| 100,000 repeated occurrences | 2,961 ms total; p95 33 µs; still 1 incident |
+| 16,000 reports from 8 concurrent module identities | 223 ms |
+| Administrative queries during load | 29 query loops; service stayed responsive |
+| Heap after load | ~221 MB in the test JVM |
+
+JSONL repository:
+
+| Scenario | Result |
+|---|---:|
+| 10,000 records written under bounded queue | 1,697 ms |
+| Replay of 10,000 records | 151 ms |
+| Storage growth | 7,641,120 bytes (~764 B/record) |
+| Queue drops / write failures | 0 / 0 |
+
+Additional queue saturation is covered by the dispatcher test: 300 rapid notifications
+against a 256-slot queue drop excess messages instead of growing memory.
+
+## 9. Not measured
 
 - Real players, production worlds, production plugins.
 - Folia.
@@ -145,3 +189,5 @@ remedy.
 - Cross-version API binary compatibility beyond the two tested Paper builds.
 - Rollback failure under OS-level file locks/permissions (a corrupted backup was
   reproduced; that is the failure path, not a filesystem permission test).
+- Diagnostics at 10,000 retained incidents and sustained multi-module storms; only
+  primitive and 100-repeat live scenarios were measured.

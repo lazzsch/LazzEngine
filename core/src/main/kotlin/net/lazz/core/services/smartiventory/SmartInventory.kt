@@ -136,6 +136,10 @@ class SmartInventory(
     }
 
     companion object {
+        /** Optional diagnostics hook for provider/clone failures. */
+        @Volatile
+        var failureSink: ((Throwable, String, String?) -> Unit)? = null
+
         @JvmStatic
         fun createItem(material: Material, name: String? = null, lore: List<String>? = null): ItemStack {
             val item = ItemStack(material)
@@ -367,13 +371,18 @@ class SmartInventory(
     // ================= PROVIDER =================
 
     private fun resolveItems(): List<ItemStack> {
-        val entries = interactiveItemsProvider?.invoke()
-        if (entries != null) {
-            resolvedEntries = entries.map { it.copy(item = it.item.clone()) }
-            return resolvedEntries!!.map { it.item }
+        try {
+            val entries = interactiveItemsProvider?.invoke()
+            if (entries != null) {
+                resolvedEntries = entries.map { it.copy(item = it.item.clone()) }
+                return resolvedEntries!!.map { it.item }
+            }
+            resolvedEntries = null
+            return (itemsProvider?.invoke() ?: items).map(ItemStack::clone)
+        } catch (failure: Throwable) {
+            failureSink?.invoke(failure, "SmartInventory", ownerId)
+            throw failure
         }
-        resolvedEntries = null
-        return (itemsProvider?.invoke() ?: items).map(ItemStack::clone)
     }
 
     // ================= LOADING =================

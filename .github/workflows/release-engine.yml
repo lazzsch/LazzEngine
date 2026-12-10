@@ -69,7 +69,9 @@ jobs:
           cp libs/lazzengine-api.jar "$stage/lazzengine-api-${VERSION}.jar"
           cp "api/build/libs/api-${VERSION}-sources.jar" "$stage/lazzengine-api-${VERSION}-sources.jar"
           cp "api/build/libs/api-${VERSION}-javadoc.jar" "$stage/lazzengine-api-${VERSION}-javadoc.jar"
-          cp CHANGELOG.md docs/SMART_INVENTORY.md docs/SMART_INVENTORY_MIGRATION.md docs/RC3_RELEASE.md "$stage/"
+          cp CHANGELOG.md docs/DIAGNOSTICS.md docs/DIAGNOSTICS_API.md \
+             docs/HEALTH_MONITORING.md docs/DISCORD_INTEGRATION.md \
+             docs/MODULE_DEVELOPMENT.md docs/API_ARTIFACT.md docs/RC4_RELEASE.md "$stage/"
           jar tf "$stage/LazzEngine-${VERSION}.jar" > "$stage/core.entries"
           jar tf "$stage/lazzengine-api-${VERSION}.jar" > "$stage/api.entries"
           grep -qx 'plugin.yml' "$stage/core.entries"
@@ -80,12 +82,21 @@ jobs:
           awk '/\.class$/ && $0 !~ /^net\/lazz\/api\// { bad=1 } END { exit bad }' "$stage/api.entries"
           rm "$stage/core.entries" "$stage/api.entries"
           sha256sum "$stage"/* | tee "$stage/SHA256SUMS.txt"
+          {
+            cat docs/RC4_RELEASE.md
+            echo
+            echo "## SHA-256"
+            echo
+            echo '```text'
+            cat "$stage/SHA256SUMS.txt"
+            echo '```'
+          } > "$stage/release-body.md"
 
       - name: Create GitHub prerelease
         uses: softprops/action-gh-release@v2
         with:
           name: LazzEngine ${{ steps.version.outputs.version }}
-          body_path: docs/RC3_RELEASE.md
+          body_path: release-assets/release-body.md
           prerelease: true
           draft: false
           generate_release_notes: false

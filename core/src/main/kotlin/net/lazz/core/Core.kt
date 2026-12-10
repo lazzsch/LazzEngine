@@ -13,6 +13,9 @@ import net.lazz.core.scanner.ServiceScanner
 import net.lazz.core.services.file.FileObject
 import net.lazz.core.services.file.FileService
 import net.lazz.core.services.log.LogService
+import net.lazz.core.services.diagnostics.DiagnosticsService
+import net.lazz.core.services.diagnostics.FallbackDiagnostics
+import net.lazz.core.services.diagnostics.ScopedDiagnostics
 import net.lazz.core.services.module.ModuleService as ModuleManagerService
 import net.lazz.core.services.user.UserService
 import org.bukkit.configuration.file.YamlConfiguration
@@ -61,6 +64,64 @@ class Core : JavaPlugin(), LazzEngine {
 
     override fun modules(): ModuleManager {
         return services.get<ModuleManager>()
+    }
+
+    // ================= DIAGNOSTICS =================
+
+    fun diagnosticsOrNull(): DiagnosticsService? {
+        if (!::services.isInitialized) return null
+        return services.getOrNull(DiagnosticsService::class)
+    }
+
+    fun diagnosticsScope(
+        moduleId: String,
+        moduleVersion: String?,
+        track: (String, AutoCloseable) -> Unit
+    ): net.lazz.api.diagnostics.DiagnosticsApi {
+        val service = diagnosticsOrNull()
+        return if (service != null) {
+            ScopedDiagnostics(service, moduleId, moduleVersion, track)
+        } else {
+            FallbackDiagnostics(
+                log = { message, failure ->
+                    runCatching {
+                        logger.warning("[Diagnostics fallback] $message" +
+                            (failure?.message?.let { ": $it" } ?: ""))
+                    }
+                },
+                server = {
+                    net.lazz.api.diagnostics.DiagnosticServerInfo(
+                        id = "lazz-unavailable",
+                        name = "LazzEngine (diagnostics unavailable)",
+                        environment = net.lazz.api.diagnostics.ServerEnvironment.DEVELOPMENT
+                    )
+                }
+            )
+        }
+    }
+
+    fun captureDiagnostic(
+        severity: net.lazz.api.diagnostics.DiagnosticSeverity,
+        message: String,
+        throwable: Throwable? = null,
+        moduleId: String? = null,
+        service: String? = null,
+        operation: String? = null,
+        category: String? = null,
+        attributes: Map<String, Any?> = emptyMap()
+    ): net.lazz.api.diagnostics.DiagnosticSnapshot? {
+        return runCatching {
+            diagnosticsOrNull()?.capture(
+                severity = severity,
+                message = message,
+                throwable = throwable,
+                attributes = attributes,
+                category = category,
+                moduleId = moduleId,
+                service = service,
+                operation = operation
+            )
+        }.getOrNull()
     }
 
     // ================= LOG =================
@@ -181,6 +242,14 @@ class Core : JavaPlugin(), LazzEngine {
         } catch (ex: Exception) {
             error("Error starting Core: ${ex.message}")
             ex.printStackTrace()
+            captureDiagnostic(
+                severity = net.lazz.api.diagnostics.DiagnosticSeverity.CRITICAL,
+                message = "Core startup failed",
+                throwable = ex,
+                service = "Core",
+                operation = "onEnable",
+                category = "core-startup"
+            )
             state = CoreState.STOPPED
             server.pluginManager.disablePlugin(this)
         }

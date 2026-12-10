@@ -4,7 +4,7 @@ New external modules compile against the standalone API contract. The implementa
 and native services stay in the Core and are provided by the Paper server at runtime.
 
 ```text
-net.lazz:lazzengine-api:2.0.0-rc.3 (local candidate; not published)
+net.lazz:lazzengine-api:2.0.0-rc.4 (local candidate; not published)
 Repository: https://maven.pkg.github.com/lazzsch/LazzEngine
 ```
 
@@ -53,7 +53,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.3")
+    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.4")
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
 }
@@ -76,6 +76,19 @@ X1, NPC, Hologram, PvP, or other module-specific APIs.
 The Core owns native service construction and shutdown. A module may release resources it
 creates and registers, but must not close or retain a native service beyond the API's
 documented lease/lifecycle contracts. See [module development](MODULE_DEVELOPMENT.md).
+
+## Diagnostics and health
+
+RC.4 adds `net.lazz.api.diagnostics`:
+
+- `DiagnosticsApi`
+- `DiagnosticSeverity`, `DiagnosticStatus`, `DiagnosticSourceType`
+- `HealthStatus`, `HealthCheck`, `HealthCheckResult`
+- `DiagnosticSnapshot`, `HealthSnapshot`, `DiagnosticStatistics`, `DiagnosticEvent`
+
+Modules reach the module-scoped instance through `context.diagnostics`; no Core class is
+needed. See [DIAGNOSTICS_API.md](DIAGNOSTICS_API.md). The API remains additive: an RC.3
+consumer compiled against `lazzengine-api:2.0.0-rc.3` loads on RC.4 without recompilation.
 
 ## Local checks
 

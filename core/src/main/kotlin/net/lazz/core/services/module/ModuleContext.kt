@@ -14,10 +14,20 @@ class ModuleContext(
     override val moduleId: String
 ) : net.lazz.api.module.ModuleContext {
 
-    override val logger = ServiceLogger(plugin.logService, "ModuleService")
+    override val logger = ServiceLogger(plugin.logService, moduleId, moduleId)
 
     override val engine: net.lazz.api.LazzEngine
         get() = plugin
+
+    override val diagnostics: net.lazz.api.diagnostics.DiagnosticsApi
+        get() = plugin.diagnosticsScope(
+            moduleId = moduleId,
+            moduleVersion = runCatching {
+                plugin.services.getOrNull<net.lazz.core.services.module.ModuleService>()
+                    ?.getDescription(moduleId)?.version
+            }.getOrNull(),
+            track = { name, resource -> trackResource(name, resource) }
+        )
 
     val namedServices = mutableMapOf<String, Any>()
     val commandRegistry = ModuleCommandRegistry(plugin, moduleId)
@@ -39,6 +49,14 @@ class ModuleContext(
         val manager = plugin.services.get<net.lazz.core.services.module.ModuleService>()
         val version = manager.getDescription(moduleId)?.version ?: "0.0.0"
         services.register(contract, implementation, moduleId, version, manager.generationOf(moduleId))
+    }
+
+    fun taskServiceForModule(native: net.lazz.api.service.TaskServiceApi): net.lazz.api.service.TaskServiceApi {
+        val version = runCatching {
+            plugin.services.getOrNull<net.lazz.core.services.module.ModuleService>()
+                ?.getDescription(moduleId)?.version
+        }.getOrNull()
+        return ModuleTaskServiceAdapter(plugin, moduleId, version, native)
     }
 
     override fun <T : Any> requireService(contract: KClass<T>): T {
@@ -192,7 +210,7 @@ class ModuleContext(
             if (service is ModuleLifecycleContract) {
                 try {
                     plugin.services.get<net.lazz.core.services.module.ModuleService>()
-                        .runModuleCallback { service.onDisable() }
+                        .runModuleCallback(moduleId, "service-onDisable") { service.onDisable() }
                 } catch (ex: Exception) {
                     logger.error("Error disabling service in $moduleId: ${ex.message}")
                 }

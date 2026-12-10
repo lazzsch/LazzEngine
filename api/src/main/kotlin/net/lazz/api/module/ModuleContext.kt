@@ -24,6 +24,11 @@ interface ModuleLogger {
     fun info(message: String)
     fun warn(message: String)
     fun error(message: String)
+
+    /** Logs an error and lets the engine associate the throwable with this module. */
+    fun error(message: String, throwable: Throwable) {
+        error(if (throwable.message.isNullOrBlank()) message else "$message: ${throwable.message}")
+    }
 }
 
 /**
@@ -37,6 +42,13 @@ interface ModuleContext {
     val moduleId: String
 
     val logger: ModuleLogger
+
+    /**
+     * Module-scoped diagnostics. Reports made through this instance are automatically
+     * attributed to the owning module and health checks are removed on unload.
+     */
+    val diagnostics: net.lazz.api.diagnostics.DiagnosticsApi
+        get() = engine.requireService(net.lazz.api.diagnostics.DiagnosticsApi::class)
 
     val commands: CommandRegistry
 

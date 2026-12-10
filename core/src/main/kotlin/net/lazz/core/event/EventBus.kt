@@ -6,6 +6,12 @@ import java.util.concurrent.Executors
 
 class EventBus {
 
+    companion object {
+        /** Optional engine hook; modules using their own EventBus are still covered. */
+        @Volatile
+        var failureSink: ((Throwable, String) -> Unit)? = null
+    }
+
     private val listeners = ConcurrentHashMap<Class<*>, CopyOnWriteArrayList<ListenerWrapper<*>>>()
     private val executor = Executors.newCachedThreadPool()
 
@@ -65,6 +71,7 @@ class EventBus {
                     @Suppress("UNCHECKED_CAST")
                     (wrapper.consumer as (Event) -> Unit).invoke(event)
                 } catch (ex: Exception) {
+                    failureSink?.invoke(ex, event.javaClass.name)
                     ex.printStackTrace()
                 }
             }

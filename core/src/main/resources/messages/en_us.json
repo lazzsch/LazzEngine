@@ -1,4 +1,4 @@
-﻿{
+{
   "command": {
     "_comment": "Placeholders: {command}, {permission}, {seconds}, {time}",
     "not_found": "&cCommand '{command}' not found.",
@@ -155,15 +155,15 @@
           "&eClick to refresh."
         ]
       },
-        "log_button": {
-          "name": "&bConfigure services",
-          "lore": [
-            "&7Adjust restart, tasks and service channels",
-            "&7for verbose/debug logs.",
-            "",
-            "&eClick to open the panel."
-          ]
-        },
+      "log_button": {
+        "name": "&bConfigure services",
+        "lore": [
+          "&7Adjust restart, tasks and service channels",
+          "&7for verbose/debug logs.",
+          "",
+          "&eClick to open the panel."
+        ]
+      },
       "messages": {
         "refreshing": "&7Refreshing modules...",
         "unexpected_error": "&cUnexpected error while loading modules.",
@@ -695,20 +695,113 @@
       "restart_now": "&c[ALERT] The server is starting the restart now!",
       "kick_message": "&cThe server is restarting! Please wait and try connecting again shortly.",
       "lobby_transfer_timeout_kick_message": "&cThe lobby transfer took too long. You will be disconnected so the restart can continue."
-      },
-      "units": {
-        "second": {
-          "one": "{count} second",
-          "other": "{count} seconds"
-        }
-      }
     },
+    "units": {
+      "second": {
+        "one": "{count} second",
+        "other": "{count} seconds"
+      }
+    }
+  },
   "user": {
     "load": {
       "timeout": "&cLoading your data timed out.\n&7Please try joining again.",
       "loading": "&eLoading profile... ({attempts}/{max})",
       "apply_error": "&cError applying your data. Please try again.",
       "unloading": "&cYour profile is still being unloaded.\n&7Please try again in a few seconds."
+    }
+  },
+  "diagnostics": {
+    "no_permission": "&cYou do not have permission: {permission}",
+    "unavailable": "&cDiagnostics service is unavailable.",
+    "reloaded": "&aDiagnostics configuration reloaded. enabled={enabled} discord={discord}",
+    "status": {
+      "header": "&8[&bDiagnostics&8] &f{server}",
+      "environment": "&7Environment: &f{environment}",
+      "incidents": "&7Incidents: &f{open} open / {total} total",
+      "severities": "&cCritical: {critical} &6Errors: {error} &eWarnings: {warning}",
+      "health": "&7Degraded modules: &f{modules} &7unavailable services: &f{services}",
+      "discord": "&7Discord enabled: &f{enabled} &7pending: &f{pending} &7dropped: &f{dropped}"
+    },
+    "list": {
+      "empty": "&7No incidents match this filter.",
+      "header": "&8[&bDiagnostics&8] &f{count} incident(s)",
+      "line": "&8- &f{id} &7[{severity}/{status}] &f{module} &7x{occurrences} &8{message}"
+    },
+    "not_found": "&cIncident not found: {id}",
+    "view": {
+      "header": "&8[&bDiagnostics&8] &f{id}",
+      "source": "&7Module: &f{module} &7Service: &f{service}",
+      "location": "&7Source: &f{class}.{method} {file}:{line}",
+      "times": "&7First: &f{first} &7Last: &f{last}",
+      "notification": "&7Notification: &f{state}",
+      "causes": "&7Cause chain:",
+      "notes": "&7Notes: &f{notes}"
+    },
+    "action": {
+      "success": "&aIncident {id}: {action}.",
+      "failed": "&cCould not update incident {id}: {action}."
+    },
+    "export": {
+      "success": "&aSanitized report written to &f{file}"
+    },
+    "discord": {
+      "header": "&8[&bDiscord&8] &7enabled: &f{enabled}",
+      "none": "&7No destinations configured.",
+      "metrics": "&7sent: &f{sent} &7failed: &f{failed} &7pending: &f{pending} &7dropped: &f{dropped}",
+      "last_error": "&cLast error: &f{error}",
+      "test_queued": "&aTest notification queued for &f{destination}.",
+      "test_failed": "&cCould not queue the test notification for &f{destination}."
+    },
+    "usage": {
+      "summary": "&7Usage: /lazz diagnostics <status|list|view|acknowledge|investigate|resolve|suppress|reopen|export|discord|reload>",
+      "view": "&7Usage: /lazz diagnostics view <id>",
+      "suppress": "&7Usage: /lazz diagnostics suppress <id> [minutes] [note]",
+      "export": "&7Usage: /lazz diagnostics export <id>",
+      "discord": "&7Usage: /lazz diagnostics discord <status|test [destination]>"
+    },
+    "menu": {
+      "title": "&8Diagnostics & Alerts",
+      "button": {
+        "name": "&bDiagnostics & Alerts",
+        "summary": "&7Incident center, health and Discord alerts.",
+        "open": "&eClick to open the diagnostics center."
+      },
+      "module_health": "&7Health: &f{status}",
+      "module_incidents": "&7Active incidents: &f{count}",
+      "module_last_error": "&7Last problem: &f{error}",
+      "logs": {
+        "name": "&fLogs"
+      },
+      "reload": {
+        "name": "&fReload configuration"
+      },
+      "empty": {
+        "name": "&aNo issues"
+      },
+      "overview": {
+        "name": "&fOverview"
+      },
+      "modules": {
+        "name": "&fModule health"
+      },
+      "services": {
+        "name": "&fService health"
+      },
+      "filter_severity": {
+        "name": "&fSeverity filter"
+      },
+      "filter_status": {
+        "name": "&fStatus filter"
+      },
+      "discord": {
+        "name": "&fDiscord notifications"
+      }
+    },
+    "detail": {
+      "title": "&8Incident {id}",
+      "no_stack": "&7No stack trace available.",
+      "no_causes": "&7No cause chain available."
     }
   }
 }

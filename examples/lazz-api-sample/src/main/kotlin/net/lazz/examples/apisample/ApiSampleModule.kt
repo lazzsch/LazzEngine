@@ -2,6 +2,9 @@ package net.lazz.examples.apisample
 
 import net.lazz.api.LazzEngine
 import net.lazz.api.command.ModuleCommand
+import net.lazz.api.diagnostics.DiagnosticSeverity
+import net.lazz.api.diagnostics.HealthCheckResult
+import net.lazz.api.diagnostics.HealthStatus
 import net.lazz.api.service.FileServiceApi
 import net.lazz.api.service.TaskServiceApi
 import net.lazz.api.service.UserServiceApi
@@ -23,6 +26,7 @@ import net.lazz.api.module.state.StatefulModule
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.inventory.ItemStack
+import java.time.Duration
 import java.util.UUID
 
 /**
@@ -104,18 +108,125 @@ class ApiSampleModule(
         }
         context.logger.info("API sample enabled via ${lazzEngine.plugin.name}")
 
+        context.diagnostics.reportHealth(
+            service = "ApiSampleHealth",
+            status = HealthStatus.HEALTHY,
+            message = "API sample diagnostics ready"
+        )
+        context.diagnostics.registerHealthCheck(
+            id = "apisample-health",
+            interval = Duration.ofSeconds(30)
+        ) {
+            val marker = java.io.File(lazzEngine.dataDirectory, "apisample-health-fail")
+            if (marker.exists()) {
+                HealthCheckResult.degraded("API sample health marker is present")
+            } else {
+                HealthCheckResult.healthy("API sample health check is healthy")
+            }
+        }
+
         registerCommands(ModuleCommand { registry ->
             registry.command("lazzapisample") {
                 permission = "lazzapisample.use"
-                executesCtx { ctx ->
-                    ctx.sender.sendMessage(
-                        "API-SAMPLE engine=${context.engine.plugin.name} " +
-                            "module=${context.moduleId} " +
-                            "services=${context.engine.modules().healthReport().lineSequence().firstOrNull() ?: "?"}"
-                    )
+                executesCtx { ctx -> handleDiagnostics(ctx.sender, ctx.rawArgs) }
+            }
+            registry.command("lazzapitest") {
+                permission = "lazzapisample.use"
+                argument("action", net.lazz.api.command.ModuleArgType.STRING) {
+                    suggestions("warning", "error", "critical", "repeat", "health", "recover", "fail", "taskfail")
                 }
+                executesCtx { ctx -> handleDiagnostics(ctx.sender, ctx.rawArgs) }
             }
         })
+    }
+
+    private fun handleDiagnostics(sender: org.bukkit.command.CommandSender, rawArgs: Array<String>) {
+        when (rawArgs.firstOrNull()?.lowercase()) {
+            "warning" -> {
+                context.diagnostics.report(
+                    DiagnosticSeverity.WARNING,
+                    "API sample warning requested by administrator",
+                    service = "ApiSampleDiagnostics",
+                    operation = "warning",
+                    attributes = mapOf("source" to "integration")
+                )
+                sender.sendMessage("API-SAMPLE warning reported")
+            }
+
+            "error" -> {
+                context.diagnostics.report(
+                    DiagnosticSeverity.ERROR,
+                    "API sample error requested by administrator",
+                    service = "ApiSampleDiagnostics",
+                    operation = "error",
+                    throwable = IllegalStateException("INTENTIONAL API sample error"),
+                    attributes = mapOf("source" to "integration")
+                )
+                sender.sendMessage("API-SAMPLE error reported")
+            }
+
+            "critical" -> {
+                context.diagnostics.report(
+                    DiagnosticSeverity.CRITICAL,
+                    "API sample critical requested by administrator",
+                    service = "ApiSampleDiagnostics",
+                    operation = "critical",
+                    throwable = IllegalStateException("INTENTIONAL API sample critical"),
+                    attributes = mapOf("source" to "integration")
+                )
+                sender.sendMessage("API-SAMPLE critical reported")
+            }
+
+            "repeat" -> {
+                val count = rawArgs.getOrNull(1)?.toIntOrNull()?.coerceIn(1, 2_000) ?: 100
+                repeat(count) { index ->
+                    context.diagnostics.report(
+                        DiagnosticSeverity.ERROR,
+                        "Repeated API sample failure request=$index",
+                        service = "ApiSampleDiagnostics",
+                        operation = "repeat",
+                        throwable = IllegalArgumentException("INTENTIONAL repeated failure id=$index"),
+                        attributes = mapOf("iteration" to index)
+                    )
+                }
+                sender.sendMessage("API-SAMPLE repeated=$count reported")
+            }
+
+            "health" -> {
+                java.io.File(lazzEngine.dataDirectory, "apisample-health-fail").writeText("1")
+                context.diagnostics.reportHealth(
+                    service = "ApiSampleHealth",
+                    status = HealthStatus.DEGRADED,
+                    message = "API sample degraded by administrator"
+                )
+                sender.sendMessage("API-SAMPLE health=DEGRADED")
+            }
+
+            "recover" -> {
+                java.io.File(lazzEngine.dataDirectory, "apisample-health-fail").delete()
+                context.diagnostics.reportHealth(
+                    service = "ApiSampleHealth",
+                    status = HealthStatus.HEALTHY,
+                    message = "API sample recovered"
+                )
+                sender.sendMessage("API-SAMPLE health=HEALTHY")
+            }
+
+            "fail" -> throw IllegalStateException("INTENTIONAL API sample command failure")
+
+            "taskfail" -> {
+                tasks.runAsync("api-sample-task-fail") {
+                    throw IllegalStateException("INTENTIONAL API sample task failure")
+                }
+                sender.sendMessage("API-SAMPLE task failure scheduled")
+            }
+
+            else -> sender.sendMessage(
+                "API-SAMPLE engine=${context.engine.plugin.name} " +
+                    "module=${context.moduleId} " +
+                    "services=${context.engine.modules().healthReport().lineSequence().firstOrNull() ?: "?"}"
+            )
+        }
     }
 
     override fun exportState(): ModuleStateSnapshot {

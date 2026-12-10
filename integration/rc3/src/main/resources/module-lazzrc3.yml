@@ -1,0 +1,5 @@
+id: lazzrc3
+name: RC3 Consumer
+main: net.lazz.integration.rc3.Rc3ConsumerModule
+package: net.lazz.integration.rc3
+version: ${projectVersion}

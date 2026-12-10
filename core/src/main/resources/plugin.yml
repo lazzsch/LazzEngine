@@ -17,8 +17,8 @@ commands:
     usage: /lm
     permission: lazzengine.modules
   lazz:
-    description: LazzEngine V2 module runtime
-    usage: /lazz modules <list|info|load|unload|reload|update|rollback|dependencies|diagnose|reload-plan|health>
+    description: LazzEngine V2 module runtime and diagnostics
+    usage: /lazz <modules|diagnostics> ...
     permission: lazzengine.modules
     aliases:
       - lazzengine
@@ -75,3 +75,49 @@ permissions:
   module.info:
     description: Permite ver informacoes detalhadas dos modulos
     default: op
+  lazzengine.diagnostics.all:
+    description: Full access to diagnostics, health, logs and Discord controls
+    default: op
+    children:
+      lazzengine.diagnostics.view: true
+      lazzengine.diagnostics.logs: true
+      lazzengine.diagnostics.details: true
+      lazzengine.diagnostics.manage: true
+      lazzengine.diagnostics.resolve: true
+      lazzengine.diagnostics.suppress: true
+      lazzengine.diagnostics.export: true
+      lazzengine.diagnostics.discord: true
+      lazzengine.diagnostics.config: true
+      lazzengine.diagnostics.notify: true
+  lazzengine.diagnostics.view:
+    description: View diagnostics status, incidents and health
+    default: op
+  lazzengine.diagnostics.logs:
+    description: View the diagnostics log center
+    default: op
+  lazzengine.diagnostics.details:
+    description: View incident stack traces and causes
+    default: op
+  lazzengine.diagnostics.manage:
+    description: Acknowledge and investigate incidents
+    default: op
+  lazzengine.diagnostics.resolve:
+    description: Resolve incidents
+    default: op
+  lazzengine.diagnostics.suppress:
+    description: Suppress incident notifications
+    default: op
+  lazzengine.diagnostics.export:
+    description: Export sanitized incident reports
+    default: op
+  lazzengine.diagnostics.discord:
+    description: Test and resend Discord notifications
+    default: op
+  lazzengine.diagnostics.config:
+    description: Reload diagnostics configuration
+    default: op
+  lazzengine.diagnostics.notify:
+    description: Receive in-game diagnostics alerts
+    default: op
+    children:
+      lazzengine.diagnostics.view: true

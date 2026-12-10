@@ -26,6 +26,23 @@ LazzEngine is a modular runtime engine for Paper plugins. This repository contai
 - Diagnostics and health commands
 - Compatibility bridge for `ModuleAPI` / `ModuleCallable`
 
+### Native diagnostics, incidents and Discord (RC.4)
+
+- Native `DiagnosticsService` for Core, native services, modules and managed callbacks.
+- Grouped incidents with fingerprinting, sanitization, JSONL persistence and retention.
+- Health states, passive incident pressure and active off-thread health checks.
+- Optional Discord webhook notifications with routing, rate limits, retries and circuit
+  breaker; local diagnostics work with Discord disabled.
+- Optional in-game chat/action-bar/sound alerts for authorized administrators, login
+  summaries and clickable incident links.
+- Discord message updates for recurring incidents (configurable, throttled) with summary
+  fallback.
+- Main-menu `Diagnostics & Alerts` indicator with engine state, severity counts, degraded
+  modules, unavailable services and the latest incident.
+- `/lazz diagnostics` commands, diagnostics centre, settings menu and per-module health.
+- Public `net.lazz.api.diagnostics` contracts; modules use `context.diagnostics`.
+- Additive RC.4 API; RC.3-compiled consumers continue to load.
+
 ### Existing features
 
 - Runtime module load, unload, enable, disable, and reload
@@ -459,5 +476,9 @@ available for old modules but is deprecated.
 - [Test report](docs/TEST_REPORT.md)
 - [Benchmarks](docs/BENCHMARKS.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Lazz Diagnostics](docs/DIAGNOSTICS.md)
+- [Health monitoring](docs/HEALTH_MONITORING.md)
+- [Diagnostics API](docs/DIAGNOSTICS_API.md)
+- [Discord integration](docs/DISCORD_INTEGRATION.md)
 - [Release candidate](docs/RELEASE_CANDIDATE.md)
 - [Changelog](CHANGELOG.md)

@@ -31,10 +31,15 @@ subprojects {
     }
 
     dependencies {
-        add("compileOnly", files(coreLib))
+        if (project.name != "rc3") {
+            add("compileOnly", files(coreLib))
+        }
         add("compileOnly", "io.papermc.paper:paper-api:$paperVersion")
-        if (project.name != "pvp-bad-api") {
+        if (project.name != "pvp-bad-api" && project.name != "rc3") {
             add("compileOnly", files(exampleApi))
+        }
+        if (project.name == "rc3") {
+            add("compileOnly", files(rootProject.file("../.integration/artifacts/lazzengine-api-rc3.jar")))
         }
     }
 

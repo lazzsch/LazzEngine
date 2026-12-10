@@ -2,6 +2,8 @@ package net.lazz.core.services.log
 
 import net.lazz.core.Core
 import net.lazz.core.services.language.CoreMessageResolver
+import net.lazz.core.services.diagnostics.DiagnosticsMenu
+import net.lazz.core.services.diagnostics.DiagnosticsService
 import net.lazz.core.services.module.ModulePermissions
 import net.lazz.core.services.module.menu.ModuleMenu
 import net.lazz.core.services.restart.RestartService
@@ -93,6 +95,35 @@ class LogMenu(private val logService: LogService) {
             }
 
             SmartInventorySyncRegistry.refresh(plugin, "services", "restart", "tasks", "modules")
+        }
+
+        menu.setCustomItem(
+            27,
+            {
+                val stats = plugin.diagnosticsOrNull()?.statistics()
+                val material = when {
+                    (stats?.criticalIncidents ?: 0) > 0 -> Material.REDSTONE_BLOCK
+                    (stats?.errorIncidents ?: 0) > 0 -> Material.ORANGE_DYE
+                    (stats?.warningIncidents ?: 0) > 0 -> Material.YELLOW_DYE
+                    else -> Material.EMERALD
+                }
+                ItemStack(material).apply {
+                    val meta = itemMeta ?: return@apply
+                    meta.setDisplayName(messages.get(player, "diagnostics.menu.button.name"))
+                    meta.lore = listOf(
+                        messages.get(player, "diagnostics.menu.button.summary"),
+                        "§7Open incidents: §f${stats?.openIncidents ?: 0}",
+                        "§7Degraded modules: §f${stats?.degradedModules ?: 0}",
+                        "§7Unavailable services: §f${stats?.unavailableServices ?: 0}",
+                        "",
+                        messages.get(player, "diagnostics.menu.button.open")
+                    )
+                    itemMeta = meta
+                }
+            }
+        ) {
+            val target = it.whoClicked as? Player ?: return@setCustomItem
+            DiagnosticsMenu(plugin.services.get<DiagnosticsService>()).open(target)
         }
 
         menu.open()
