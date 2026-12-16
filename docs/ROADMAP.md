@@ -1,5 +1,16 @@
 # Roadmap
 
+## Release history
+
+| Version | Delivered |
+|---|---|
+| **RC2** | Public `lazzengine-api` distribution, Maven publication, typed native service contracts |
+| **RC3** | SmartInventory differential in-place rendering, `SmartInventoryAdvancedApi`, sessions |
+| **RC4** | Native Diagnostics, incidents, health monitoring, in-game alerts, Discord Webhooks |
+
+RC4 is a pre-release; it is not a stable-release promise. Planned items below have no
+committed dates.
+
 ## Delivered in this pass
 
 - [x] Phase 0 audit (`docs/AUDIT_V2.md`).

@@ -50,6 +50,21 @@ context.diagnostics.registerHealthCheck(
 - A check is only reported as an incident when it transitions into a bad state; repeated
   bad evaluations increment the existing incident instead of creating new ones.
 
+## Reporting recovery
+
+```kotlin
+context.diagnostics.reportHealth(
+    service = "HologramRenderer",
+    status = HealthStatus.HEALTHY,
+    message = "Packet rendering restored"
+)
+```
+
+The owner can also return from a failing active check to `HealthCheckResult.healthy(...)`.
+The next evaluation records a recovery notification opportunity if configured. The
+administrative incident status remains independent; an admin can still resolve the
+related incident separately.
+
 ## Health vs. incidents
 
 - Health = current operational condition.

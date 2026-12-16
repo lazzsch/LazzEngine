@@ -113,6 +113,52 @@ secret scanner. Authorized mentions are not exposed in RC.4.
 
 Required permission: `lazzengine.diagnostics.discord`.
 
+## Alert example (text representation)
+
+The following is a text representation of an embed produced by the local HTTP mock,
+not a screenshot:
+
+```text
+CRITICAL — LZ-000001
+Server: DayZ Survival #01
+Environment: PRODUCTION
+Network: VoxyGames
+Region: EU-West
+Instance: survival-eu-01
+Module: VoxyHolograms 0.2.0
+Service: HologramRenderer
+Operation: updateHologram
+Exception: java.lang.IllegalStateException
+Source: DisplayHologram.kt:247
+Status: OPEN
+Occurrences: 12
+First seen: 2026-12-10T20:00:00Z
+Last seen: 2026-12-10T20:05:00Z
+
+Message: Failed to update hologram metadata
+```
+
+`Source`/`Exception`/module/service are omitted or shown as `n/a` when unavailable. Long
+text is truncated to Discord limits and sanitized.
+
+## Setup for administrators
+
+1. Open Discord → Server Settings → Integrations → Webhooks.
+2. Create a webhook, choose the destination channel and copy the URL.
+3. Store it in the server host environment variable named by the destination
+   (`webhook-env`), for example `LAZZ_DISCORD_ERRORS_WEBHOOK`. Never put it in a public
+   repository or screenshot.
+4. Edit `plugins/LazzEngine/diagnostics.yml`:
+   - set `diagnostics.discord.enabled: true`;
+   - keep the destination's `webhook-env` matching the environment variable;
+   - enable only the severities you want routed there.
+5. Restart the server (so the process sees the environment variable), then run
+   `/lazz diagnostics reload` and `/lazz diagnostics discord test errors`.
+6. Use `lazz diagnostics discord status` to verify destination state.
+
+If you cannot edit server environment variables, `webhook-url` exists only for local
+testing; do not store it in version control.
+
 ## Failure behavior
 
 If Discord is down or misconfigured:

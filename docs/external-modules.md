@@ -30,23 +30,29 @@ New modules use the independent public artifact:
 repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://maven.pkg.github.com/lazzsch/LazzEngine") {
+        credentials {
+            username = providers.gradleProperty("gpr.user")
+                .orElse(providers.environmentVariable("GITHUB_ACTOR")).orNull
+            password = providers.gradleProperty("gpr.key")
+                .orElse(providers.environmentVariable("GITHUB_TOKEN")).orNull
+        }
+    }
 }
 
 dependencies {
-    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.1")
+    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.4")
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
 }
 ```
 
 `libs/core-lib.jar` remains as the legacy artifact for old modules; see
-`docs/API_ARTIFACT.md`.
+[API_ARTIFACT.md](API_ARTIFACT.md) for credentials and publication details.
 
-Generate/refresh the engine API jar:
-
-```powershell
-.\gradlew.bat :core:coreLibJar
-```
+For local API artifact generation, use `.\gradlew.bat :api:jar`
+(`libs/lazzengine-api.jar`). External projects should resolve the published Maven
+artifact rather than committing JARs.
 
 ## API and implementation
 
@@ -55,7 +61,7 @@ Generate/refresh the engine API jar:
 ```kotlin
 package net.lazz.examples.pvp.api
 
-import net.lazz.core.services.module.api.moduleApiKey
+import net.lazz.api.service.moduleApiKey
 import java.util.UUID
 
 interface PvpApi {
@@ -107,16 +113,19 @@ dependencies:
 ```kotlin
 @ModuleDepend("lazzpvp")
 class LazzCombatModule(
-    plugin: Core,
+    context: ModuleContext,
     private val pvp: Provider<PvpApi>
-) : AbstractModule(plugin, "lazzcombat") {
+) : AbstractModule(id = "lazzcombat", context = context) {
 
     override fun onEnable() {
         val api = pvp.get()
-        // use api
+        // use api; for reload-safe calls use context.withService(PvpApi::class.java) { ... }
     }
 }
 ```
+
+Imports come from `net.lazz.api.*` (`LazzEngine`, `ModuleContext`, `AbstractModule`,
+`ModuleDepend`, `Provider`). Do not import `net.lazz.core.*` in a new module.
 
 ## Classloader rule
 
@@ -137,8 +146,13 @@ The old dynamic bridge still exists for compatibility:
 ModuleAPI.call("money", "get", uuid)
 ```
 
-New modules should prefer:
+New modules should prefer the typed context lookup:
 
 ```kotlin
-val money = ModuleAPI.require(MoneyApi.KEY, consumer = "shop")
+val money = context.requireService(MoneyApi::class)
 ```
+
+`ModuleAPI.require(key, consumer)` remains available as a legacy bridge for modules that
+still use the old string API infrastructure. See
+[Dependency Management](DEPENDENCY_MANAGEMENT.md) and
+[Service Catalog](SERVICE_CATALOG.md).

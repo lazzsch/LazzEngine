@@ -1,4 +1,4 @@
-﻿# RC.2 corrective implementation progress
+# RC.2 corrective implementation progress
 
 ## Session continuation state (2026-12-06)
 
@@ -25,7 +25,7 @@ The prior Gradle invocation did not fail: the process was interrupted by the use
 - API-only example compiles against `libs/lazzengine-api.jar` only.
 - Paper 1.21.10 boot: PASS with `Failed: 0`; API-only sample exercised Core native services and persisted/loaded sample data. Log: `.integration/logs/1.21.10-boot-2026-12-06T21-37-37-180Z.log`.
 - Paper 1.21.8 boot: PASS with `Failed: 0`; API-only sample exercised native services and state restoration. Log: `.integration/logs/1.21.8-boot-2026-12-06T21-38-11-606Z.log`.
-- Java 25 is required locally to launch Paper 1.21.x; standard `java` on PATH is Java 17. Use `C:\Users\Lazz\.jdks\sapmachine-25.0.5.1\bin` first in PATH for harness commands.
+- Java 25 is required locally to launch Paper 1.21.x; standard `java` on PATH is Java 17. Use `<JDK 21/25 bin directory>` first in PATH for harness commands.
 
 ## Continuation findings and validation (in progress)
 
@@ -58,7 +58,7 @@ Update `docs/RC2_CORRECTIVE_MATRIX.md` with actual status and evidence. Complete
 
 ## Final-artifact continuation (2026-12-06)
 
-The command that previously appeared to fail in Gradle had no Gradle failure output: the previous process was interrupted at the tool wait limit. This continuation ran the complete suite and builds again. A separate artifact-inspection shell command initially failed because Java 25's `bin` directory was not on PATH (`jar` was not recognized); rerunning with `C:\Users\Lazz\.jdks\sapmachine-25.0.5.1\bin` fixed the inspection. Neither issue changed source or artifacts.
+The command that previously appeared to fail in Gradle had no Gradle failure output: the previous process was interrupted at the tool wait limit. This continuation ran the complete suite and builds again. A separate artifact-inspection shell command initially failed because Java 25's `bin` directory was not on PATH (`jar` was not recognized); rerunning with `<JDK 21/25 bin directory>` fixed the inspection. Neither issue changed source or artifacts.
 
 - Current branch/HEAD remain `feature/lazzengine-v2` / `c0820bb362b137b6e0b1f4f72c77220d4964f8e1`; all staged, unstaged and untracked work was preserved. `core/version.txt` still reads `version=2.0.0-rc.2` and `production=false`.
 - Final Core/API build and `:core:test --rerun-tasks :api:jar :core:coreLibJar :core:integrationTestJar`: PASS. The JUnit XML reports 73 tests, 0 failures, 0 errors; 2 opt-in tests are skipped by default. `-p examples build`: PASS. `-p integration build`: PASS.

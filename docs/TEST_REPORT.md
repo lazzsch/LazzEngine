@@ -32,7 +32,7 @@ Environment: Windows 11, JDK 21.0.13.1 (Temurin), Gradle 9.4.1, Kotlin 2.3.20.
 | 100 hot-reload cycles on Paper 1.21.10 | PASS - 100/100 |
 | 1000 hot-reload cycles on Paper 1.21.10 | PASS - 1000/1000 |
 | 1.21.8 failure/rollback suite | PASS - 2 rollbacks, 5 successes, 1 concurrent rejection |
-| Full `:core:build` / `shadowJar` | BLOCKED by `production=false` (guard preserved) |
+| Full `:core:build` / `shadowJar` (RC4, `production=true`) | PASS — `LazzEngine-2.0.0-rc.4.jar` |
 | `:core:integrationTestJar` (explicit non-production) | PASS |
 
 ## 2. Unit tests
@@ -252,10 +252,10 @@ mocked Core shell. Conditions are equivalent in-process, not a production server
 
 | Scenario | Measured |
 |---|---|
-| 10,000 distinct incidents | 13,284 ms total; p50 1,271 µs, p95 1,599 µs, p99 2,109 µs |
-| 100,000 repeated occurrences | 2,961 ms total; p95 33 µs; one grouped incident |
+| 10,000 distinct incidents | 13,122 ms total; p50 1,264 µs, p95 1,508 µs, p99 2,086 µs |
+| 100,000 repeated occurrences | 2,969 ms total; p95 32 µs; one grouped incident |
 | 8 concurrent module reporters (16,000 reports) | 223 ms |
-| Administrative queries during load | 29 loops, no failure |
+| Administrative queries during load | 30 loops, no failure |
 | Heap after load | ~221 MB in the test JVM |
 | JSONL 10,000 records | write 1,697 ms, replay 151 ms, 7.64 MB, 0 drops, 0 failures |
 
@@ -265,7 +265,7 @@ interpreted as a diagnostics improvement.
 
 ## 4.4 Local server homologation (Purpur 1.21.10)
 
-Installed RC4 into `C:\Users\Lazz\Desktop\Principal\DevMine\voxymc\Minecraft_Testes`
+Installed RC4 into the local Minecraft_Testes server directory
 after backing up RC3 and the plugin data folder outside `plugins`.
 
 - RC3 jar was removed; only `LazzEngine-2.0.0-rc.4.jar` remains in `plugins`.
@@ -321,7 +321,7 @@ After 1000 successful reloads (opt-in run completed):
 The diagnostic `GC.run` was used only at measurement checkpoints, never as a production
 remedy.
 
-Final RC rerun with `2.0.0-rc.1` and all 11 modules enabled (API sample + persistence
+Earlier V2 RC rerun with all 11 modules enabled (API sample + persistence
 included):
 
 - 100/100 reloads `SUCCESS`; reload average **2851 ms**, max **3014 ms**.

@@ -27,6 +27,33 @@ flowchart TB
     B -. delegates exported API package .-> CL1
 ```
 
+## 1.1 Public API boundaries and native services
+
+```mermaid
+flowchart TB
+    Paper["Minecraft / Paper / Purpur"] --> Core["LazzEngine Core plugin"]
+    Core --> Bootstrap["Bootstrap + ServiceScanner"]
+    Bootstrap --> Native["Native Services: database, diagnostics, file, geo, language, log, module, restart, smartinventory, task, user"]
+    Core --> Runtime["Module Runtime"]
+    Runtime --> Loaders["ModuleClassLoader per module"]
+    Runtime --> Registry["Typed Service Registry + Shared API Registry"]
+    Loaders --> Modules["External module jars"]
+    Modules -. compileOnly .-> API["lazzengine-api (net.lazz.api.*)"]
+    Core -. implements .-> API
+    Native --> Admin["Commands + SmartInventory administrative menus"]
+    Runtime --> Admin
+```
+
+- `:api` has no dependency on `:core`.
+- External modules compile against `:api` only; Core implementation classes are not a
+  public contract.
+- Native service implementations stay inside the Core and are supplied by the plugin at
+  runtime.
+- `ModuleClassLoader` delegates exported API packages to the owning module loader and
+  keeps private packages isolated.
+- Administrative interfaces (commands, menus, diagnostics) use the same Core services and
+  lifecycle rules as modules.
+
 ## 2. Package map
 
 | Area | Package |
@@ -40,10 +67,10 @@ flowchart TB
 | Commands / menus | `net.lazz.core.services.module.command`, `.menu` |
 | Reflection | `net.lazz.core.reflection` |
 
-Native services (`database`, `file`, `geo`, `language`, `log`, `module`, `restart`,
-`smartinventory`, `task`, `user`) remain inside `net.lazz.core.services`. The API module
-contains only their public contracts and module lifecycle contracts; it has no dependency
-on the Core implementation.
+Native services (`database`, `diagnostics`, `file`, `geo`, `language`, `log`, `module`,
+`restart`, `smartinventory`, `task`, `user`) remain inside `net.lazz.core.services`. The
+API module contains only their public contracts, the module lifecycle contracts and
+SmartInventory/Diagnostics contracts; it has no dependency on the Core implementation.
 
 ## 3. Module model
 
@@ -156,6 +183,28 @@ exactly once, and isolates failures. `AbstractModule` registers listeners and ex
 
 ### Reload / rollback engine
 See `HOT_RELOAD.md`.
+
+## 4.1 Startup, administration and unload flow
+
+1. `Core.onLoad` bootstraps FileService/LogService, loads `config.yml`, `database.yml`,
+   `restart.yml` and `diagnostics.yml`, initializes CommandAPI and scans `@Service`
+   classes.
+2. `@OnLoad` hooks run; `@OnEnable` starts native services. `ModuleService` scans jars,
+   validates descriptors, resolves the dependency graph and loads modules in dependency
+   order.
+3. Modules receive `ModuleContext` and injectable public contracts. `onLoad`/`onEnable`
+   run on the Paper main thread; commands, listeners, resources and typed services are
+   registered.
+4. Administrative commands/menus query live Core services (`ModuleService`,
+   `DiagnosticsService`, service log channels, task/restart menus). Diagnostics menus and
+   the main-menu indicator update in place through SmartInventory sync channels.
+5. `onDisable` disables modules with dependents first, calls `onDisable`, closes tracked
+   resources, removes commands/shared APIs and closes class loaders. Native services shut
+   down in reverse dependency order; diagnostics flushes queued JSONL writes within its
+   time budget.
+
+See [Module Lifecycle](MODULE_LIFECYCLE.md), [Hot Reload](HOT_RELOAD.md) and
+[Diagnostics](DIAGNOSTICS.md).
 
 ## 5. Concurrency model
 

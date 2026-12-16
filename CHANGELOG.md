@@ -53,14 +53,20 @@
 - Improved repeated-occurrence performance by skipping stack re-sanitization and
   coalescing menu refreshes.
 
-### Compatibility
+### Compatibility and publication
 
 - Additive RC.4 API. A consumer compiled against `lazzengine-api:2.0.0-rc.3` loads and
   runs on the RC.4 Core without recompilation (validated with the isolated Paper harness).
 - Existing SmartInventory, ModuleContext, Language, Log, File, Task, module-management
   and public API contracts remain in place.
-- `production` guard value is unchanged; no artifact was published and no commit/push was
-  performed.
+- `production` guard value is required for official packaging and was preserved.
+- Published as GitHub pre-release `v2.0.0-rc.4`
+  (https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.4) from commit
+  `e58e9384f592305ca1319a7b308426aab5a737b5`.
+- Published `net.lazz:lazzengine-api:2.0.0-rc.4` to GitHub Packages; the publish workflow
+  verified the published files and an independent remote consumer.
+- Official README, Portuguese README and the expanded developer documentation set were
+  added for RC4.
 
 ## v2.0.0-rc.3 - Dynamic SmartInventory rendering (release candidate)
 

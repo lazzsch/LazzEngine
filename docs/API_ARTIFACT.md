@@ -4,14 +4,19 @@ New external modules compile against the standalone API contract. The implementa
 and native services stay in the Core and are provided by the Paper server at runtime.
 
 ```text
-net.lazz:lazzengine-api:2.0.0-rc.4 (local candidate; not published)
+net.lazz:lazzengine-api:2.0.0-rc.4
 Repository: https://maven.pkg.github.com/lazzsch/LazzEngine
+Release:    https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.4
 ```
 
-The publication contains the API binary, sources, Javadoc archive, POM, Maven metadata,
-and Gradle module metadata. It is built from `:api`; `core-lib.jar`, `net.lazz.core.*`,
-and APIs owned by external modules are not included. Paper API is a `compileOnly`
-dependency, so consumers should also declare Paper as `compileOnly` for Paper types.
+This RC4 version is published to GitHub Packages (pre-release). The publication contains
+the API binary, sources, Javadoc archive, POM, Maven metadata and Gradle module metadata.
+It is built from `:api`; `core-lib.jar`, `net.lazz.core.*`, and APIs owned by external
+modules are not included. Paper API is a `compileOnly` dependency, so consumers should
+also declare Paper as `compileOnly` for Paper types.
+
+Current published API checksum (SHA-256):
+`9faf885e9fe598fc530056260efdcec75988057d8c0c1f15891aa039c681c8e5`.
 
 ## Gradle Kotlin DSL consumer
 

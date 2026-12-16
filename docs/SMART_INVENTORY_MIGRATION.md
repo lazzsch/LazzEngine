@@ -1,6 +1,6 @@
 # Migrating custom inventory refresh workarounds
 
-This guide is for consumers that currently rewrite slots in the open Bukkit inventory and call `Player.updateInventory()` to avoid the RC.2 `refresh()` reopen behavior. It uses the VoxyHolograms 0.1.0 admin menu as the motivating example. The VoxyHolograms project is not modified by this change.
+This guide is for consumers that currently rewrite slots in the open Bukkit inventory and call `Player.updateInventory()` to avoid the RC.2 `refresh()` reopen behavior. It uses the VoxyHolograms 0.1.0 admin menu as the motivating example. The VoxyHolograms project is not modified by this change. The complete RC3/RC4 capability reference and compiled examples are in [SMART_INVENTORY.md](SMART_INVENTORY.md).
 
 ## Before
 

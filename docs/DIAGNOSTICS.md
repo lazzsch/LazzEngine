@@ -52,13 +52,18 @@ An explicit report may override the severity.
 
 ## Incident model
 
-Incidents carry identity, severity, administrative status, sanitized exception details,
-source/method/file/line when available, thread, timestamps, occurrences, attributes,
-correlation id and notification state. Missing debug information is represented as
-`null`/`n/a`; the engine never invents a class, method or line.
+Incidents carry: incident id, short id, fingerprint, severity, administrative status,
+server identity (id/name/network/environment/region/instance/description), source type,
+module id/version, service, operation, exception type, sanitized message, class, method,
+file, line, sanitized stack trace, cause chain, suppressed exceptions, thread, first/last
+occurrence timestamps, occurrence count, structured attributes, correlation id,
+notification state, acknowledgement/resolution actors, notes and status history. Missing
+debug information is represented as `null`/`n/a`; the engine never invents a class,
+method or line. The first extracted frame excludes diagnostics wrappers so the reported
+line belongs to the relevant throwing code.
 
-`incidentId` is globally unique. `shortId` (for example `LZ-000143`) is the readable
-administrative id.
+`incidentId` is globally unique (`LZ-<server-id>-<random>`). `shortId` (for example
+`LZ-000143`) is the readable local administrative label.
 
 ## Grouping
 
@@ -312,10 +317,12 @@ recognizes. Do not send full configuration files or memory dumps to Discord.
   (`capture.external-logs` remains `false`); the engine does not wrap the global logger.
 - Authorized Discord mentions are intentionally not exposed in RC.4; `allowed_mentions`
   is always empty and `@everyone`/`@here` are neutralized.
-- Discord message editing/updating is not used; repeat suppression uses summaries.
-- The diagnostics menu condenses the requested categories into overview, incidents,
-  module health, service health, logs and Discord. History/export/config remain available
-  through commands and `diagnostics.yml`.
+- Discord message updates are implemented with PATCH and stored message ids; updates are
+  throttled and fall back to periodic summaries if the message is deleted or cannot be
+  edited.
+- The diagnostics settings menu exposes capture, severity, grouping, retention, health,
+  in-game alert and Discord options. History/export/incident actions remain available
+  through the diagnostics centre and commands.
 - Graphical menu validation was performed only through unit/compile and headless
   lifecycle checks, not with a connected graphical client.
 - JSONL is intentionally local; no external database or distributed sink is implemented.

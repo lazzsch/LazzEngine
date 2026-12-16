@@ -40,7 +40,7 @@ LazzTransitive and LazzOptional dependent; LazzChat/LazzMetrics independent.
 | Average engine reload | **2875 ms** |
 | Max engine reload | **3040 ms** |
 | 1.21.8 single reload (same graph) | **2814 ms** |
-| Final RC rerun (`2.0.0-rc.1`, 11 modules) | **2851 ms average / 3014 ms max** |
+| Earlier V2 RC rerun (11 modules) | **2851 ms average / 3014 ms max** |
 | Reloads causing server restart | 0 |
 | Independent module LazzChat | remained ENABLED generation 1 |
 | Probe state restore | counter preserved |
@@ -87,7 +87,7 @@ During the opt-in 1000-cycle run, the 400-cycle checkpoint was also stable:
 - threads **55**,
 - last-100 reload average **2895 ms**, max **2991 ms**.
 
-Final RC rerun (`2.0.0-rc.1`, 11 modules, 100 cycles):
+Earlier V2 RC rerun (11 modules, 100 cycles):
 
 - reload average **2851 ms**, max **3014 ms**;
 - heap after diagnostic GC **227 MB**, metaspace **141 MB**, threads 54-58;
@@ -163,10 +163,10 @@ Production capture/grouping/query code with a mocked Core shell:
 
 | Scenario | Result |
 |---|---|
-| 10,000 distinct incidents | 13,284 ms total; p50 1,271 µs, p95 1,599 µs, p99 2,109 µs |
-| 100,000 repeated occurrences | 2,961 ms total; p95 33 µs; still 1 incident |
+| 10,000 distinct incidents | 13,122 ms total; p50 1,264 µs, p95 1,508 µs, p99 2,086 µs |
+| 100,000 repeated occurrences | 2,969 ms total; p95 32 µs; still 1 incident |
 | 16,000 reports from 8 concurrent module identities | 223 ms |
-| Administrative queries during load | 29 query loops; service stayed responsive |
+| Administrative queries during load | 30 query loops; service stayed responsive |
 | Heap after load | ~221 MB in the test JVM |
 
 JSONL repository:
@@ -189,5 +189,4 @@ against a 256-slot queue drop excess messages instead of growing memory.
 - Cross-version API binary compatibility beyond the two tested Paper builds.
 - Rollback failure under OS-level file locks/permissions (a corrupted backup was
   reproduced; that is the failure path, not a filesystem permission test).
-- Diagnostics at 10,000 retained incidents and sustained multi-module storms; only
-  primitive and 100-repeat live scenarios were measured.
+- Diagnostics beyond the synthetic 10,000-incident/100,000-occurrence suite, sustained multi-module storms and long-duration memory growth.

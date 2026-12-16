@@ -13,13 +13,18 @@ LazzPvP/
 The implementation jar must also contain its API classes, because the server only
 installs that jar. See `examples/lazz-pvp/build.gradle.kts`.
 
+Related guides: [Getting Started](GETTING_STARTED.md), [Service Catalog](SERVICE_CATALOG.md),
+[Module Lifecycle](MODULE_LIFECYCLE.md), [Dependency Management](DEPENDENCY_MANAGEMENT.md),
+[Language API](LANGUAGE_API.md), [Task API](TASK_API.md), [File API](FILE_API.md),
+[SmartInventory](SMART_INVENTORY.md) and [Diagnostics API](DIAGNOSTICS_API.md).
+
 ## 2. Engine dependency
 
 New modules use the independent public artifact:
 
 ```kotlin
 dependencies {
-    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.3")
+    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.4")
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
 }
@@ -179,14 +184,18 @@ class PvpService : PvpApi, ModuleApiProvider<PvpApi>, ModuleService {
 
 Declare `exports: [net.lazz.examples.pvp.api]` in the implementation descriptor.
 
-Consumers:
+Consumers resolve the typed contract through the module context after declaring the
+provider dependency:
 
 ```kotlin
-val api = ModuleAPI.require(PvpApi.KEY, consumer = "lazzcombat")
+val api = context.requireService(PvpApi::class) // or context.requireService(PvpApi.KEY)
 ```
 
-or inject `Provider<PvpApi>`. The typed lookup checks owner, generation, service state
-and the dependency graph. A consumer that did not declare the owner is rejected.
+or inject `Provider<PvpApi>`. The typed lookup checks owner, generation, service state and
+the dependency graph. A consumer that did not declare the owner is rejected. For calls
+that may overlap a provider reload use `context.withService(PvpApi::class.java) { ... }`.
+The legacy string `ModuleAPI` bridge remains for old modules but is deprecated for new
+code.
 
 ## 6. Resources
 
@@ -228,13 +237,14 @@ lambdas, Bukkit objects or database connections.
 For calls that can race with a reload, use a lease:
 
 ```kotlin
-ModuleAPI.withLease(PvpApi.KEY, consumer = "lazzcombat") { api ->
+val inCombat = context.withService(PvpApi::class.java) { api ->
     api.isInCombat(playerId)
 }
 ```
 
 A direct `require` starts only while the service is AVAILABLE, but the engine cannot
-wait for it. Leases let a reload drain in-flight work.
+wait for it. Leases let a reload drain in-flight work. `withServiceAsync` holds the lease
+for the returned `CompletionStage`.
 
 ## 9. Lifecycle contract
 
