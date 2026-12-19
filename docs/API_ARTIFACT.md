@@ -4,12 +4,12 @@ New external modules compile against the standalone API contract. The implementa
 and native services stay in the Core and are provided by the Paper server at runtime.
 
 ```text
-net.lazz:lazzengine-api:2.0.0-rc.6
+net.lazz:lazzengine-api:2.0.0-rc.7
 Repository: https://maven.pkg.github.com/lazzsch/LazzEngine
-Release:    https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.6
+Release:    https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.7
 ```
 
-RC6 coordinates are prepared for GitHub Packages publication. The remote publication has
+RC7 coordinates are prepared for GitHub Packages publication. The remote publication has
 not been run. A successful publication contains the API binary, sources, Javadoc archive, POM,
 Maven metadata and Gradle module metadata. It is built from `:api`; `core-lib.jar`,
 `net.lazz.core.*`, and APIs owned by external modules are not included. Paper API is a
@@ -59,7 +59,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.6")
+    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.7")
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
 }

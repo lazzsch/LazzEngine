@@ -34,12 +34,12 @@ class IncidentRepository(
     private val dropped = AtomicLong()
     private val written = AtomicLong()
     private val failed = AtomicLong()
+    @Volatile private var running = true
+    @Volatile private var currentDay: String = LocalDate.now(ZoneOffset.UTC).format(DAY_FORMAT)
     private val thread = Thread(::writerLoop, "lazz-diagnostics-persistence").apply {
         isDaemon = true
         start()
     }
-    @Volatile private var running = true
-    @Volatile private var currentDay: String = LocalDate.now(ZoneOffset.UTC).format(DAY_FORMAT)
 
     private data class PendingWrite(val line: String)
 

@@ -7,7 +7,7 @@ The public publication is `net.lazz:lazzengine-api` in
 `core/version.txt`; no separate API version is maintained. Current coordinates:
 
 ```text
-net.lazz:lazzengine-api:2.0.0-rc.6
+net.lazz:lazzengine-api:2.0.0-rc.7
 ```
 
 Only `:api` is published. Core and external module API artifacts are never included.
@@ -18,7 +18,7 @@ The current Core packaging flag is `production=true` (required for release artif
 
 ## Publishing
 
-Push a new semantic version tag (for example `v2.0.0-rc.6`, then a future stable tag) to
+Push a new semantic version tag (for example `v2.0.0-rc.7`, then a future stable tag) to
 run `.github/workflows/publish-api.yml`. No ordinary `main` commit publishes a package.
 Authorized maintainers can also run **Publish public API** manually in the GitHub Actions
 tab and provide an existing source tag. Manual runs publish the API source from the
@@ -59,7 +59,7 @@ place them in checked-in Gradle files, or print them in logs.
 Use a fixed version for reproducible released modules:
 
 ```kotlin
-compileOnly("net.lazz:lazzengine-api:2.0.0-rc.6")
+compileOnly("net.lazz:lazzengine-api:2.0.0-rc.7")
 ```
 
 Use dynamic selection only for local development or automated compatibility checks:
@@ -85,7 +85,7 @@ Gradle caches dynamic and changing module metadata. To force a fresh lookup:
 release candidate according to Gradle's version ordering. `latest.integration` asks
 Gradle for the latest version in the Maven repository and can select release candidates.
 Both are development-only choices; do not use dynamic versions in released modules.
-Pin stable and RC versions explicitly (`2.0.0`, `2.0.0-rc.6`). GitHub Packages'
+Pin stable and RC versions explicitly (`2.0.0`, `2.0.0-rc.7`). GitHub Packages'
 `maven-metadata.xml` supplies the versions Gradle uses for dynamic selection. The
 reusable build file at `docs/templates/external-module.build.gradle.kts` defaults to the
 fixed RC.4 version and allows the dynamic selector with

@@ -4,7 +4,7 @@
 
 *Build powerful Minecraft modules with a shared runtime, reusable services, advanced administrative tools and native diagnostics.*
 
-[![Version](https://img.shields.io/badge/version-2.0.0--rc.6-orange)](https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.6)
+[![Version](https://img.shields.io/badge/version-2.0.0--rc.6-orange)](https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.7)
 [![Java](https://img.shields.io/badge/Java-21-blue)](https://adoptium.net/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.3.20-purple)](https://kotlinlang.org/)
 [![Gradle](https://img.shields.io/badge/Gradle-9.4.1-02303A)](https://gradle.org/)
@@ -12,7 +12,7 @@
 [![Paper](https://img.shields.io/badge/Paper-1.21.8%20%7C%201.21.10-white)](https://papermc.io/)
 [![Public API](https://img.shields.io/badge/API-net.lazz%3Alazzengine--api-blue)](docs/API_ARTIFACT.md)
 [![GitHub Packages](https://img.shields.io/badge/GitHub%20Packages-net.lazz-blueviolet)](https://github.com/lazzsch/LazzEngine/packages)
-[![Release](https://img.shields.io/github/v/release/lazzsch/LazzEngine?include_prereleases&label=release)](https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.6)
+[![Release](https://img.shields.io/github/v/release/lazzsch/LazzEngine?include_prereleases&label=release)](https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.7)
 [![Release workflow](https://github.com/lazzsch/LazzEngine/actions/workflows/release-engine.yml/badge.svg?branch=feature/lazzengine-v2)](https://github.com/lazzsch/LazzEngine/actions/workflows/release-engine.yml)
 [![Publish API](https://github.com/lazzsch/LazzEngine/actions/workflows/publish-api.yml/badge.svg?branch=feature/lazzengine-v2)](https://github.com/lazzsch/LazzEngine/actions/workflows/publish-api.yml)
 [![Tests](https://img.shields.io/badge/tests-116%20registered%20%7C%200%20failures-brightgreen)](docs/TEST_REPORT.md)
@@ -89,7 +89,7 @@ snapshots and is not built as part of the engine.
 ### Public API
 
 - Independent Gradle module `:api`, published as
-  `net.lazz:lazzengine-api:2.0.0-rc.6`.
+  `net.lazz:lazzengine-api:2.0.0-rc.7`.
 - Contracts for modules, commands, native services, SmartInventory and diagnostics.
 - No Core implementation classes in the public jar.
 - `compileOnly` consumption; the server supplies the implementation.
@@ -233,7 +233,7 @@ https://github.com/lazzsch/LazzEngine/releases
 Place the Core plugin jar in `plugins/`:
 
 ```text
-plugins/LazzEngine-2.0.0-rc.6.jar
+plugins/LazzEngine-2.0.0-rc.7.jar
 ```
 
 Start the server once. LazzEngine creates:
@@ -285,7 +285,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.6")
+    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.7")
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
 }

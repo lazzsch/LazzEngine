@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.0.0-rc.7 - Persistence startup race fix
+
+### Fixed
+
+- Initialize diagnostics persistence state before starting its writer thread. This prevents
+  an early thread exit that could drop queued incident records during startup/shutdown.
+- RC.7 includes the Gradle cleanup and independent API distribution preparation from RC.6.
+
+### Compatibility
+
+- No public API contracts changed from RC.6.
+
 ## v2.0.0-rc.6 - Independent module build cleanup
 
 ### Changed

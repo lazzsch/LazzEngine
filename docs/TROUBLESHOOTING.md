@@ -20,7 +20,7 @@ issue report.
 ### LazzEngine does not enable
 
 - Confirm Java **21** is running the server.
-- Confirm the jar is `LazzEngine-2.0.0-rc.6.jar` (not the API/sources/Javadoc artifact).
+- Confirm the jar is `LazzEngine-2.0.0-rc.7.jar` (not the API/sources/Javadoc artifact).
 - Confirm only one LazzEngine plugin jar is in `plugins/`.
 - Check for a `production` guard issue only when building from source, not when installing
   a published release jar.
@@ -191,13 +191,13 @@ The token lacks package read permission or package/repository access. Use a toke
 ### Dependency not resolving after publish
 
 Run `./gradlew --refresh-dependencies`, check the exact version
-`net.lazz:lazzengine-api:2.0.0-rc.6`, and verify your consumer is not using `mavenLocal()`
+`net.lazz:lazzengine-api:2.0.0-rc.7`, and verify your consumer is not using `mavenLocal()`
 or a stale Gradle cache. Isolated cache example is documented in
 [API PUBLISHING](API_PUBLISHING.md).
 
 ### Do not bundle the API
 
-Use `compileOnly("net.lazz:lazzengine-api:2.0.0-rc.6")`. Shading/bundling the API or Paper
+Use `compileOnly("net.lazz:lazzengine-api:2.0.0-rc.7")`. Shading/bundling the API or Paper
 classes can cause classloader/linkage failures. The server provides the engine and API
 at runtime.
 
@@ -205,7 +205,7 @@ at runtime.
 
 Open https://github.com/lazzsch/LazzEngine/issues with:
 
-- LazzEngine version (for example `2.0.0-rc.6`);
+- LazzEngine version (for example `2.0.0-rc.7`);
 - server implementation/version (Paper/Purpur) and Java version;
 - module jars/versions;
 - exact reproduction steps;
