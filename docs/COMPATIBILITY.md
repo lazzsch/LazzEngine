@@ -1,8 +1,8 @@
 # Compatibility
 
-This page describes what has actually been tested for **LazzEngine 2.0.0-rc.5**. It is
-not a guarantee of compatibility with untested server implementations or future Minecraft
-versions.
+This page records runtime evidence from RC4/RC5 and build checks performed for the prepared
+RC6 source. RC6 has not yet been published or validated on a Paper server. This is not a
+guarantee of compatibility with untested server implementations or future Minecraft versions.
 
 ## Tested matrix
 
@@ -12,7 +12,7 @@ versions.
 | Paper | 1.21.8 build 60 | **Tested** (boot, modules, API, hot reload) |
 | Paper | 1.21.10 build 130 | **Tested** (primary target; integration scenarios) |
 | Purpur | 1.21.10 | **Tested** for RC4 local homologation (boot, VoxyHolograms, diagnostics) |
-| LazzEngine API | `net.lazz:lazzengine-api:2.0.0-rc.5` | **Prepared / locally verified** |
+| LazzEngine API | `net.lazz:lazzengine-api:2.0.0-rc.6` | **Prepared; remote publication pending** |
 | Consumer compiled against RC3 | `lazzengine-api:2.0.0-rc.3` | **Tested on RC4 without recompilation** |
 | Kotlin | 2.3.20 | Build/test toolchain |
 | Gradle | 9.4.1 wrapper | Build/test toolchain |
@@ -25,8 +25,8 @@ PacketEvents); those plugins must themselves support the chosen Minecraft versio
 
 ## Release-candidate policy
 
-`2.0.0-rc.5` is a **pre-release**. It is tested for integration and local homologation,
-not declared stable. The repository version is `2.0.0-rc.5`; release-candidate tags use
+`2.0.0-rc.6` is a **prepared pre-release**, not yet published or declared stable. The
+repository version is `2.0.0-rc.6`; release-candidate tags use
 `v2.0.0-rc.N`. RC2 and RC3 artifacts/tags remain immutable and are not overwritten.
 
 The `production=true` flag in `core/version.txt` guards official Core packaging; it does
@@ -38,7 +38,7 @@ evidence.
 External modules should compile against the public API only:
 
 ```kotlin
-compileOnly("net.lazz:lazzengine-api:2.0.0-rc.5")
+compileOnly("net.lazz:lazzengine-api:2.0.0-rc.6")
 ```
 
 Public contracts are additive within the V2 RC line. Existing RC3 modules that do not use

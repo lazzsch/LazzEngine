@@ -25,7 +25,7 @@ repositories {
 }
 
 val lazzEngineApiVersion = providers.gradleProperty("lazzengineApiVersion")
-    .orElse("2.0.0-rc.5")
+    .orElse("2.0.0-rc.6")
 
 dependencies {
     // Override with -PlazzengineApiVersion=latest.integration during development.

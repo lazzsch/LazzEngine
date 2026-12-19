@@ -9,7 +9,6 @@ on:
       source_tag:
         description: Existing version tag whose API source is being published
         required: true
-        default: v2.0.0-rc.2
         type: string
 
 permissions:
@@ -42,7 +41,7 @@ jobs:
       - name: Grant Gradle Wrapper execution permission
         run: chmod +x gradlew
 
-      - name: Validate tag, version and RC.2 source provenance
+      - name: Validate tag and version provenance
         id: version
         shell: bash
         env:

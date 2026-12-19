@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.0.0-rc.6 - Independent module build cleanup
+
+### Changed
+
+- The root Gradle build now configures only `:core` and `:api`; external modules remain
+  independent builds and no longer participate in legacy root module generation or version
+  bump tasks.
+- Removed machine-specific output paths and made local server deployment an explicit task.
+- Kept `coreLibJar` as an opt-in compatibility artifact for existing examples and integration
+  fixtures. Public API contracts are unchanged and are versioned from `core/version.txt`.
+
 ## v2.0.0-rc.5 - Public module menu button API
 
 ### Added

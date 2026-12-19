@@ -3,12 +3,17 @@
 LazzEngine uses the Gradle Wrapper, Kotlin 2.3.20 and Java 21. The Core and public API
 versions are sourced from `core/version.txt`; the API module never has a separate version.
 
+The root Gradle build includes only `:core` and `:api`. External modules are developed as
+independent Gradle projects; the root `modules/` directory is retained as legacy source
+snapshots and is not included or built here. `examples/` and `integration/` are also
+independent builds for demonstrations and compatibility fixtures.
+
 ## Version and production guard
 
 `core/version.txt` contains:
 
 ```properties
-version=2.0.0-rc.5
+version=2.0.0-rc.6
 production=true
 ```
 
@@ -44,14 +49,24 @@ Use `./gradlew` on Linux/macOS or `.\gradlew.bat` on Windows.
 Key outputs:
 
 ```text
-core/build/libs/LazzEngine-2.0.0-rc.5.jar
+core/build/libs/LazzEngine-2.0.0-rc.6.jar
 libs/lazzengine-api.jar
-api/build/libs/api-2.0.0-rc.5-sources.jar
-api/build/libs/api-2.0.0-rc.5-javadoc.jar
+api/build/libs/api-2.0.0-rc.6-sources.jar
+api/build/libs/api-2.0.0-rc.6-javadoc.jar
 libs/core-lib.jar       # legacy
 ```
 
 API Javadoc is generated with Dokka (`org.jetbrains.dokka-javadoc`).
+
+`coreLibJar` remains an explicit compatibility artifact for older examples and integration
+fixtures that compile against Core implementation classes. It is not part of normal builds.
+The local deployment task is opt-in, has no machine-specific default, and is not attached
+to `shadowJar` or `build`:
+
+```powershell
+.\gradlew.bat :core:deployLocalCoreJar -PlocalServerPluginsDir="C:\path\to\server\plugins"
+# Alternatively set LAZZENGINE_TEST_PLUGINS_DIR.
+```
 
 ## Test suites
 
@@ -94,8 +109,8 @@ Triggered by a semantic release-candidate tag `v*`:
 1. validates tag regex `vMAJOR.MINOR.PATCH-rc.N`, version match and `production=true`;
 2. runs `:api:test :core:test`;
 3. builds `:api:verifyPublicApiJar :api:sourcesJar :api:javadocJar :core:shadowJar`;
-4. stages Core, API binary/sources/Javadoc, `CHANGELOG.md`, diagnostics/health/Discord/
-   module/API docs and `RC4_RELEASE.md`;
+4. stages Core, API binary/sources/Javadoc and current API/service documentation, extracting
+   matching release notes from `CHANGELOG.md`;
 5. verifies `plugin.yml`, API boundary and computes `SHA256SUMS.txt`;
 6. creates a **prerelease** (`draft: false`) with the generated release body including the
    SHA-256 table.
@@ -130,8 +145,8 @@ HTTP 429 while resolving Dokka's BOM; a rerun succeeded without code changes.
 4. Create and push an annotated tag:
 
 ```powershell
-git tag -a v2.0.0-rc.5 -m "LazzEngine 2.0.0-rc.5"
-git push origin v2.0.0-rc.5
+git tag -a v2.0.0-rc.6 -m "LazzEngine 2.0.0-rc.6"
+git push origin v2.0.0-rc.6
 ```
 
 5. Wait for both workflows to succeed.
@@ -146,7 +161,7 @@ repository `GITHUB_TOKEN` with `contents: read` / `packages: write`.
 External consumers resolve:
 
 ```kotlin
-compileOnly("net.lazz:lazzengine-api:2.0.0-rc.5")
+compileOnly("net.lazz:lazzengine-api:2.0.0-rc.6")
 ```
 
 via `https://maven.pkg.github.com/lazzsch/LazzEngine` with credentials having

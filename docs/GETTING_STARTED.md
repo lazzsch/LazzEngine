@@ -61,7 +61,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.5")
+    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.6")
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
 }
@@ -441,5 +441,5 @@ See [Hot Reload](HOT_RELOAD.md) and [Module Lifecycle](MODULE_LIFECYCLE.md) for 
 and cannot be safely reloaded.
 
 The Kotlin and Java examples in this guide were compiled against the published
-`lazzengine-api:2.0.0-rc.5` contract (local artifact with the same SHA-256 as the release
+`lazzengine-api:2.0.0-rc.6` contract (local artifact with the same SHA-256 as the release
 asset) during the RC4 documentation review. They do not import `net.lazz.core.*`.

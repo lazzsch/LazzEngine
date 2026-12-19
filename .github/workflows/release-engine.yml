@@ -71,7 +71,16 @@ jobs:
           cp "api/build/libs/api-${VERSION}-javadoc.jar" "$stage/lazzengine-api-${VERSION}-javadoc.jar"
           cp CHANGELOG.md docs/DIAGNOSTICS.md docs/DIAGNOSTICS_API.md \
              docs/HEALTH_MONITORING.md docs/DISCORD_INTEGRATION.md \
-             docs/MODULE_DEVELOPMENT.md docs/API_ARTIFACT.md docs/RC4_RELEASE.md "$stage/"
+             docs/MODULE_DEVELOPMENT.md docs/API_ARTIFACT.md \
+             docs/SMART_INVENTORY.md docs/SMART_INVENTORY_MIGRATION.md "$stage/"
+          awk -v version="$VERSION" '
+            $0 ~ "^## v" version "([[:space:]]|$)" { section=1; next }
+            section && /^## / { exit }
+            section { print }
+          ' CHANGELOG.md > "$stage/release-notes.md"
+          test -s "$stage/release-notes.md" || {
+            echo "CHANGELOG.md has no section for v$VERSION" >&2; exit 1;
+          }
           jar tf "$stage/LazzEngine-${VERSION}.jar" > "$stage/core.entries"
           jar tf "$stage/lazzengine-api-${VERSION}.jar" > "$stage/api.entries"
           grep -qx 'plugin.yml' "$stage/core.entries"
@@ -83,7 +92,8 @@ jobs:
           rm "$stage/core.entries" "$stage/api.entries"
           sha256sum "$stage"/* | tee "$stage/SHA256SUMS.txt"
           {
-            cat docs/RC4_RELEASE.md
+            printf '# LazzEngine %s\n\n' "$VERSION"
+            cat "$stage/release-notes.md"
             echo
             echo "## SHA-256"
             echo

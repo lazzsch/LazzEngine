@@ -4,20 +4,20 @@ New external modules compile against the standalone API contract. The implementa
 and native services stay in the Core and are provided by the Paper server at runtime.
 
 ```text
-net.lazz:lazzengine-api:2.0.0-rc.5
+net.lazz:lazzengine-api:2.0.0-rc.6
 Repository: https://maven.pkg.github.com/lazzsch/LazzEngine
-Release:    https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.5
+Release:    https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.6
 ```
 
-This RC.5 version is the current API artifact version for GitHub Packages publication
-(pre-release). The publication contains the API binary, sources, Javadoc archive, POM,
+RC6 coordinates are prepared for GitHub Packages publication. The remote publication has
+not been run. A successful publication contains the API binary, sources, Javadoc archive, POM,
 Maven metadata and Gradle module metadata. It is built from `:api`; `core-lib.jar`,
 `net.lazz.core.*`, and APIs owned by external modules are not included. Paper API is a
 `compileOnly` dependency, so consumers should also declare Paper as `compileOnly` for
 Paper types.
 
-Current API build checksum (SHA-256):
-`64a8d6d30c8f718829d116c83e2c63ede0b17f14e504698680ad58f8ce0725c8`.
+The checksum is generated from the clean RC6 build and recorded in the release assets; the
+older RC5 checksum does not describe this version.
 
 ## Gradle Kotlin DSL consumer
 
@@ -59,7 +59,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.5")
+    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.6")
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
 }
