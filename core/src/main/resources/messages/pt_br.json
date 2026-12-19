@@ -771,16 +771,56 @@
       "module_incidents": "&7Incidentes ativos: &f{count}",
       "module_last_error": "&7Ultimo problema: &f{error}",
       "logs": {
-        "name": "&fLogs"
+        "name": "&fLogs e servicos",
+        "lore": "&7Abra a configuracao de logs e servicos."
       },
       "reload": {
         "name": "&fRecarregar configuracao"
       },
       "empty": {
-        "name": "&aSem problemas"
+        "name": "&aSem problemas",
+        "incidents": {
+          "name": "&aNenhum incidente",
+          "lore": "&7Nenhum incidente corresponde aos filtros selecionados."
+        },
+        "modules": {
+          "name": "&aSem dados de modulos",
+          "lore": "&7Nenhuma verificacao de saude de modulo foi registrada."
+        },
+        "services": {
+          "name": "&aSem dados de servicos",
+          "lore": "&7Nenhuma verificacao de saude de servico foi registrada."
+        }
       },
       "overview": {
-        "name": "&fVisao geral"
+        "name": "&fVisao geral",
+        "summary": "&7Central de incidentes, saude e alertas.",
+        "server": "&7Servidor: &f{value}",
+        "environment": "&7Ambiente: &f{value}",
+        "region": "&7Regiao: &f{value}",
+        "network": "&7Rede: &f{value}",
+        "instance": "&7Instancia: &f{value}",
+        "incidents": "&7Incidentes: &f{open} abertos &7/ &f{total} total",
+        "severities": "&cCriticos: {critical} &6Erros: {error} &eAvisos: {warning}",
+        "degraded_modules": "&7Modulos degradados: &f{value}",
+        "unavailable_services": "&7Servicos indisponiveis: &f{value}",
+        "notifications": "&7Notificacoes pendentes: &f{pending} &7descartadas: &f{dropped}"
+      },
+      "tabs": {
+        "incidents": {
+          "name": "&fIncidentes",
+          "count": "&7Abertos: &f{open} &8/ &f{total} &7total"
+        },
+        "modules": {
+          "name": "&fSaude dos modulos",
+          "count": "&7Monitorados: &f{count} &7degradados: &f{degraded}"
+        },
+        "services": {
+          "name": "&fSaude dos servicos",
+          "count": "&7Monitorados: &f{count} &7indisponiveis: &f{unavailable}"
+        },
+        "active": "&aAba selecionada",
+        "select": "&eClique para abrir esta visualizacao."
       },
       "modules": {
         "name": "&fSaude dos modulos"
@@ -789,13 +829,67 @@
         "name": "&fSaude dos servicos"
       },
       "filter_severity": {
-        "name": "&fFiltro de gravidade"
+        "name": "&fFiltro de gravidade",
+        "all": "TODAS",
+        "value_name": "&fGravidade: &r{value}",
+        "current": "&7Atual: &f{value}",
+        "hint": "&eClique para alternar as gravidades."
       },
       "filter_status": {
-        "name": "&fFiltro de status"
+        "name": "&fFiltro de status",
+        "all": "TODOS",
+        "value_name": "&fStatus: &r{value}",
+        "current": "&7Atual: &f{value}",
+        "hint": "&eClique para alternar os status."
+      },
+      "filters_clear": {
+        "name": "&fLimpar filtros",
+        "none": "&fSem filtros",
+        "none_lore": "&7Nenhum filtro ativo.",
+        "hint": "&eClique para limpar todos os filtros.",
+        "severity": "&7Gravidade: &f{value}",
+        "status": "&7Status: &f{value}",
+        "module": "&7Modulo: &f{value}",
+        "service": "&7Servico: &f{value}"
+      },
+      "toolbar": {
+        "config": {
+          "name": "&fConfiguracoes",
+          "lore": "&7Captura, agrupamento, retencao, saude e notificacoes.",
+          "secrets": "&8Segredos permanecem em diagnostics.yml/env."
+        },
+        "refresh": {
+          "name": "&fAtualizar",
+          "lore": "&7Recarrega os dados exibidos neste menu."
+        }
+      },
+      "incident": {
+        "status": "&7Status: &f{value}",
+        "module": "&7Modulo: &f{value}",
+        "service": "&7Servico: &f{value}",
+        "source": "&7Origem: &f{value}",
+        "exception": "&7Tipo: &f{value}",
+        "message_label": "&7Mensagem:",
+        "occurrences": "&7Ocorrencias: &f{value}",
+        "last_seen": "&7Ultima vez: &f{value}",
+        "click": "&eClique para abrir os detalhes e acoes."
+      },
+      "health": {
+        "status": "&7Status: &f{value}",
+        "message": "&7Mensagem:",
+        "failures": "&7Falhas consecutivas: &f{value}",
+        "active_incidents": "&7Incidentes ativos: &f{value}",
+        "last_error": "&7Ultimo erro:",
+        "last_check": "&7Ultima verificacao: &f{value}",
+        "click": "&eClique para ver os incidentes relacionados."
       },
       "discord": {
-        "name": "&fNotificacoes Discord"
+        "name": "&fNotificacoes Discord",
+        "enabled": "&7Ativo: &f{value}",
+        "none": "&7Nenhum destino configurado.",
+        "destination": "&7- &f{id}&7: &e{state}",
+        "metrics": "&7Enviadas: &f{sent} &7Falhas: &f{failed} &7Pendentes: &f{pending} &7Descartadas: &f{dropped}",
+        "last_error": "&cUltimo erro:"
       }
     },
     "detail": {

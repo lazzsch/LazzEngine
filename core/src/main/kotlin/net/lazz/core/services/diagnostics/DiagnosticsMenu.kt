@@ -1,6 +1,7 @@
 package net.lazz.core.services.diagnostics
 
 import net.lazz.api.diagnostics.DiagnosticSeverity
+import net.lazz.api.diagnostics.DiagnosticSnapshot
 import net.lazz.api.diagnostics.DiagnosticStatus
 import net.lazz.api.diagnostics.HealthSnapshot
 import net.lazz.api.diagnostics.HealthStatus
@@ -11,6 +12,7 @@ import net.lazz.core.services.smartiventory.SmartInventory
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
+import org.bukkit.enchantments.Enchantment
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemFlag
 import org.bukkit.inventory.ItemStack
@@ -21,11 +23,11 @@ import java.time.format.DateTimeFormatter
 
 class DiagnosticsMenu(
     private val service: DiagnosticsService,
-    private val mode: Mode = Mode.INCIDENTS,
-    private val severity: DiagnosticSeverity? = null,
-    private val status: DiagnosticStatus? = null,
-    private val moduleFilter: String? = null,
-    private val serviceFilter: String? = null
+    mode: Mode = Mode.INCIDENTS,
+    severity: DiagnosticSeverity? = null,
+    status: DiagnosticStatus? = null,
+    moduleFilter: String? = null,
+    serviceFilter: String? = null
 ) {
 
     enum class Mode { INCIDENTS, MODULES, SERVICES }
@@ -38,11 +40,18 @@ class DiagnosticsMenu(
     private val timeFormat = DateTimeFormatter.ofPattern("HH:mm:ss")
         .withZone(ZoneOffset.UTC)
 
+    private var currentMode = mode
+    private var currentSeverity = severity
+    private var currentStatus = status
+    private var currentModuleFilter = moduleFilter
+    private var currentServiceFilter = serviceFilter
+
     fun open(player: Player) {
         if (!DiagnosticsPermissions.allows(player, DiagnosticsPermissions.VIEW)) {
             player.sendMessage(text(player, "diagnostics.no_permission", "Permission: ${DiagnosticsPermissions.VIEW}"))
             return
         }
+
         val controls = messages.smartInventory(player)
         val menu = SmartInventory(
             holderName = "diagnostics",
@@ -50,6 +59,7 @@ class DiagnosticsMenu(
             items = emptyList(),
             player = player,
             isPaginated = true,
+            rows = 6,
             syncMode = SmartInventory.SyncMode.SYNCED,
             syncChannels = setOf("diagnostics"),
             backMenuAction = { ModuleMenu(plugin).open(player) },
@@ -65,61 +75,152 @@ class DiagnosticsMenu(
         )
 
         menu.setItemsProvider { items(player) }
-        menu.setItemClickHandler { event, item, _ ->
-            val meta = item.itemMeta ?: return@setItemClickHandler
-            val pdc = meta.persistentDataContainer
+        menu.setItemClickHandler { _, item, _ ->
+            val pdc = item.itemMeta?.persistentDataContainer ?: return@setItemClickHandler
             pdc.get(incidentKey, PersistentDataType.STRING)?.let { id ->
                 DiagnosticsDetailMenu(service).open(player, id)
                 return@setItemClickHandler
             }
             pdc.get(moduleKey, PersistentDataType.STRING)?.let { id ->
-                DiagnosticsMenu(service, Mode.INCIDENTS, moduleFilter = id).open(player)
+                currentMode = Mode.INCIDENTS
+                currentModuleFilter = id
+                currentServiceFilter = null
+                menu.refresh()
                 return@setItemClickHandler
             }
             pdc.get(serviceKey, PersistentDataType.STRING)?.let { name ->
-                DiagnosticsMenu(service, Mode.INCIDENTS, serviceFilter = name).open(player)
+                currentMode = Mode.INCIDENTS
+                currentServiceFilter = name
+                currentModuleFilter = null
+                menu.refresh()
             }
         }
 
-        menu.setControlItem(SmartInventory.SlotType.LEFT_3, { overviewItem(player) }) {
-            DiagnosticsMenu(service, Mode.INCIDENTS).open(player)
-        }
-        menu.setControlItem(SmartInventory.SlotType.LEFT_2, { healthButton(player, Mode.MODULES) }) {
-            DiagnosticsMenu(service, Mode.MODULES).open(player)
-        }
-        menu.setControlItem(SmartInventory.SlotType.LEFT_1, { healthButton(player, Mode.SERVICES) }) {
-            DiagnosticsMenu(service, Mode.SERVICES).open(player)
-        }
-        menu.setControlItem(SmartInventory.SlotType.LEFT, { filterItem(player) }) {
-            val next = when (severity) {
-                null -> DiagnosticSeverity.WARNING
-                DiagnosticSeverity.WARNING -> DiagnosticSeverity.ERROR
-                DiagnosticSeverity.ERROR -> DiagnosticSeverity.CRITICAL
-                else -> null
+        // ================= TOP TOOLBAR =================
+
+        menu.setCustomItem(0, { overviewItem(player) })
+
+        menu.setCustomItem(
+            2,
+            {
+                simpleItem(
+                    player,
+                    Material.WRITABLE_BOOK,
+                    "diagnostics.menu.logs.name",
+                    "Logs",
+                    listOf(text(player, "diagnostics.menu.logs.lore", "§7Open the log settings and service toggles."))
+                )
             }
-            DiagnosticsMenu(service, mode, next, status, moduleFilter, serviceFilter).open(player)
-        }
-        menu.setControlItem(SmartInventory.SlotType.RIGHT, { statusFilterItem(player) }) {
-            val values = DiagnosticStatus.entries
-            val next = when (status) {
-                null -> values.first()
-                else -> values.getOrNull(values.indexOf(status) + 1)
-            }
-            DiagnosticsMenu(service, mode, severity, next, moduleFilter, serviceFilter).open(player)
-        }
-        menu.setControlItem(SmartInventory.SlotType.RIGHT_1, { simpleItem(player, Material.WRITABLE_BOOK, "diagnostics.menu.logs.name", "Logs", listOf("§7Open the log settings and service toggles.")) }) {
+        ) {
             Bukkit.getScheduler().runTask(plugin, Runnable { LogMenu(plugin.logService).open(player) })
         }
-        menu.setControlItem(SmartInventory.SlotType.RIGHT_2, { discordItem(player) }) {
-            DiagnosticsMenu(service, Mode.INCIDENTS).open(player)
-        }
-        menu.setControlItem(SmartInventory.SlotType.RIGHT_3, { simpleItem(player, Material.COMPARATOR, "diagnostics.config.name", "Diagnostics settings", listOf("§7Capture, grouping, retention, health and notification settings.", "§7Secrets remain in diagnostics.yml/env.")) }) {
+
+        menu.setCustomItem(4, { discordItem(player) })
+
+        menu.setCustomItem(
+            6,
+            {
+                simpleItem(
+                    player,
+                    Material.COMPARATOR,
+                    "diagnostics.menu.toolbar.config.name",
+                    "Diagnostics settings",
+                    listOf(
+                        text(
+                            player,
+                            "diagnostics.menu.toolbar.config.lore",
+                            "§7Capture, grouping, retention, health and notification settings."
+                        ),
+                        text(
+                            player,
+                            "diagnostics.menu.toolbar.config.secrets",
+                            "§8Secrets remain in diagnostics.yml/env."
+                        )
+                    )
+                )
+            }
+        ) {
             DiagnosticsConfigMenu(service).open(player)
         }
+
+        menu.setCustomItem(
+            8,
+            {
+                simpleItem(
+                    player,
+                    Material.CLOCK,
+                    "diagnostics.menu.toolbar.refresh.name",
+                    "Refresh",
+                    listOf(text(player, "diagnostics.menu.toolbar.refresh.lore", "§7Reload the data shown in this menu."))
+                )
+            }
+        ) {
+            menu.refresh()
+        }
+
+        // ================= MODE TABS =================
+
+        menu.setControlItem(SmartInventory.SlotType.LEFT_3, { tabItem(player, Mode.INCIDENTS) }) {
+            switchMode(menu, Mode.INCIDENTS)
+        }
+        menu.setControlItem(SmartInventory.SlotType.LEFT_2, { tabItem(player, Mode.MODULES) }) {
+            switchMode(menu, Mode.MODULES)
+        }
+        menu.setControlItem(SmartInventory.SlotType.LEFT_1, { tabItem(player, Mode.SERVICES) }) {
+            switchMode(menu, Mode.SERVICES)
+        }
+
+        // ================= FILTERS =================
+        // LEFT/RIGHT footer slots stay free for SmartInventory pagination arrows.
+
+        menu.setControlItem(SmartInventory.SlotType.RIGHT_1, { severityFilterItem(player) }) {
+            currentSeverity = when (currentSeverity) {
+                null -> DiagnosticSeverity.DEBUG
+                else -> {
+                    val values = DiagnosticSeverity.entries
+                    values.getOrNull(values.indexOf(currentSeverity) + 1)
+                }
+            }
+            menu.refresh()
+        }
+
+        menu.setControlItem(SmartInventory.SlotType.RIGHT_2, { statusFilterItem(player) }) {
+            currentStatus = when (currentStatus) {
+                null -> DiagnosticStatus.entries.first()
+                else -> {
+                    val values = DiagnosticStatus.entries
+                    values.getOrNull(values.indexOf(currentStatus) + 1)
+                }
+            }
+            menu.refresh()
+        }
+
+        menu.setControlItem(SmartInventory.SlotType.RIGHT_3, { clearFiltersItem(player) }) {
+            if (hasActiveFilters()) {
+                currentSeverity = null
+                currentStatus = null
+                currentModuleFilter = null
+                currentServiceFilter = null
+                menu.refresh()
+            }
+        }
+
         menu.open()
     }
 
-    private fun items(player: Player): List<ItemStack> = when (mode) {
+    private fun switchMode(menu: SmartInventory, target: Mode) {
+        if (currentMode == target) return
+        currentMode = target
+        menu.refresh()
+    }
+
+    private fun hasActiveFilters(): Boolean =
+        currentSeverity != null ||
+            currentStatus != null ||
+            currentModuleFilter != null ||
+            currentServiceFilter != null
+
+    private fun items(player: Player): List<ItemStack> = when (currentMode) {
         Mode.INCIDENTS -> incidents(player)
         Mode.MODULES -> moduleHealth(player)
         Mode.SERVICES -> serviceHealth(player)
@@ -127,92 +228,215 @@ class DiagnosticsMenu(
 
     private fun incidents(player: Player): List<ItemStack> {
         val incidents = service.query(
-            status = status,
-            severity = severity,
-            moduleId = moduleFilter,
-            service = serviceFilter,
-            limit = 28,
+            status = currentStatus,
+            severity = currentSeverity,
+            moduleId = currentModuleFilter,
+            service = currentServiceFilter,
+            limit = 200,
             sort = DiagnosticsService.Sort.SEVERITY
         )
         if (incidents.isEmpty()) {
             return listOf(
-                simpleItem(
+                emptyStateItem(
                     player,
-                    Material.LIME_DYE,
-                    "diagnostics.menu.empty.name",
+                    "diagnostics.menu.empty.incidents",
                     "No matching incidents",
-                    listOf("§7The engine has no active incident for this filter.")
+                    "The engine has no incident for the selected filters."
                 )
             )
         }
-        return incidents.map { incident ->
-            val material = when (incident.severity) {
-                DiagnosticSeverity.CRITICAL -> Material.REDSTONE_BLOCK
-                DiagnosticSeverity.ERROR -> Material.ORANGE_DYE
-                DiagnosticSeverity.WARNING -> Material.YELLOW_DYE
-                DiagnosticSeverity.INFO -> Material.LIGHT_BLUE_DYE
-                else -> Material.GRAY_DYE
-            }
-            ItemStack(material).apply {
-                val meta = itemMeta ?: return@apply
-                meta.setDisplayName("§f${incident.shortId} §7[${incident.severity}]")
-                meta.lore = buildList {
-                    add("§7Status: §f${incident.status}")
-                    add("§7Source: §f${incident.moduleId ?: incident.service ?: incident.sourceType.name}")
-                    add("§7Exception: §f${incident.exceptionType ?: "n/a"}")
-                    add("§7Message: §f${incident.message.take(90)}")
-                    add("§7Occurrences: §f${incident.occurrences}")
-                    add("§7Last: §f${timeFormat.format(Instant.ofEpochMilli(incident.lastSeenAt))}")
-                    add("")
-                    add("§eClick for details and actions.")
+        return incidents.map { incidentItem(player, it) }
+    }
+
+    private fun incidentItem(player: Player, incident: DiagnosticSnapshot): ItemStack {
+        val material = when (incident.severity) {
+            DiagnosticSeverity.CRITICAL -> Material.REDSTONE_BLOCK
+            DiagnosticSeverity.ERROR -> Material.ORANGE_DYE
+            DiagnosticSeverity.WARNING -> Material.YELLOW_DYE
+            DiagnosticSeverity.INFO -> Material.LIGHT_BLUE_DYE
+            else -> Material.GRAY_DYE
+        }
+        return ItemStack(material).apply {
+            val meta = itemMeta ?: return@apply
+            meta.setDisplayName(
+                "§f${incident.shortId} §8• §f${incident.severity} §8• §f${incident.status}"
+            )
+            meta.lore = buildList {
+                add(text(player, "diagnostics.menu.incident.status", "§7Status: §f{value}", "value" to incident.status))
+                incident.moduleId?.let { module ->
+                    val version = incident.moduleVersion?.takeIf { it.isNotBlank() }
+                    add(
+                        text(
+                            player,
+                            "diagnostics.menu.incident.module",
+                            "§7Module: §f{value}",
+                            "value" to if (version == null) module else "$module §8v$version"
+                        )
+                    )
                 }
-                meta.persistentDataContainer.set(incidentKey, PersistentDataType.STRING, incident.incidentId)
-                meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
-                itemMeta = meta
+                incident.service?.let { serviceName ->
+                    add(
+                        text(
+                            player,
+                            "diagnostics.menu.incident.service",
+                            "§7Service: §f{value}",
+                            "value" to serviceName
+                        )
+                    )
+                }
+                if (incident.moduleId == null && incident.service == null) {
+                    add(
+                        text(
+                            player,
+                            "diagnostics.menu.incident.source",
+                            "§7Source: §f{value}",
+                            "value" to incident.sourceType.name
+                        )
+                    )
+                }
+                add(
+                    text(
+                        player,
+                        "diagnostics.menu.incident.exception",
+                        "§7Type: §f{value}",
+                        "value" to (incident.exceptionType ?: "n/a")
+                    )
+                )
+                add(text(player, "diagnostics.menu.incident.message_label", "§7Message:"))
+                addAll(wrap("§f", incident.message))
+                add("")
+                add(
+                    text(
+                        player,
+                        "diagnostics.menu.incident.occurrences",
+                        "§7Occurrences: §f{value}",
+                        "value" to incident.occurrences
+                    )
+                )
+                add(
+                    text(
+                        player,
+                        "diagnostics.menu.incident.last_seen",
+                        "§7Last seen: §f{value}",
+                        "value" to timeFormat.format(Instant.ofEpochMilli(incident.lastSeenAt))
+                    )
+                )
+                add("")
+                add(
+                    text(
+                        player,
+                        "diagnostics.menu.incident.click",
+                        "§eClick to open details and actions."
+                    )
+                )
             }
+            meta.persistentDataContainer.set(incidentKey, PersistentDataType.STRING, incident.incidentId)
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
+            itemMeta = meta
         }
     }
 
     private fun moduleHealth(player: Player): List<ItemStack> {
         val snapshots = service.moduleHealth()
+            .sortedWith(compareBy<HealthSnapshot> { healthRank(it.status) }.thenBy { it.moduleId ?: "" })
         if (snapshots.isEmpty()) {
-            return listOf(simpleItem(player, Material.LIME_DYE, "diagnostics.menu.empty.name", "No module health data", listOf("§7No module health checks have been recorded.")))
+            return listOf(
+                emptyStateItem(
+                    player,
+                    "diagnostics.menu.empty.modules",
+                    "No module health data",
+                    "No module health checks have been recorded."
+                )
+            )
         }
         return snapshots.map { health ->
-            healthItem(player, health, moduleKey, health.moduleId)
+            healthItem(player, health, moduleKey, health.moduleId, health.moduleId ?: health.service)
         }
     }
 
     private fun serviceHealth(player: Player): List<ItemStack> {
         val snapshots = service.serviceHealth()
+            .sortedWith(compareBy<HealthSnapshot> { healthRank(it.status) }.thenBy { it.service ?: "" })
         if (snapshots.isEmpty()) {
-            return listOf(simpleItem(player, Material.LIME_DYE, "diagnostics.menu.empty.name", "No service health data", listOf("§7No service health reports have been recorded.")))
+            return listOf(
+                emptyStateItem(
+                    player,
+                    "diagnostics.menu.empty.services",
+                    "No service health data",
+                    "No service health reports have been recorded."
+                )
+            )
         }
         return snapshots.map { health ->
-            healthItem(player, health, serviceKey, health.service)
+            healthItem(player, health, serviceKey, health.service, health.service ?: health.moduleId)
         }
+    }
+
+    private fun healthRank(status: HealthStatus): Int = when (status) {
+        HealthStatus.FAILED -> 0
+        HealthStatus.UNHEALTHY -> 1
+        HealthStatus.DEGRADED -> 2
+        HealthStatus.STOPPING -> 3
+        HealthStatus.STARTING -> 4
+        HealthStatus.UNKNOWN -> 5
+        HealthStatus.DISABLED -> 6
+        HealthStatus.HEALTHY -> 7
     }
 
     private fun healthItem(
         player: Player,
         health: HealthSnapshot,
         key: NamespacedKey,
-        identifier: String?
+        identifier: String?,
+        displayName: String?
     ): ItemStack {
-        val name = health.moduleId ?: health.service ?: "unknown"
+        val name = displayName ?: "unknown"
         val material = materialFor(health.status)
         return ItemStack(material).apply {
             val meta = itemMeta ?: return@apply
-            meta.setDisplayName("§f$name §7[${health.status}]")
+            meta.setDisplayName("§f$name §8• §f${health.status}")
             meta.lore = buildList {
-                add("§7Status: §f${health.status}")
-                health.message?.let { add("§7Message: §f${it.take(90)}") }
-                add("§7Consecutive failures: §f${health.consecutiveFailures}")
-                add("§7Active incidents: §f${health.activeIncidents}")
-                health.lastError?.let { add("§7Last error: §f${it.take(90)}") }
-                add("§7Last check: §f${timeFormat.format(Instant.ofEpochMilli(health.lastCheckedAt))}")
+                add(text(player, "diagnostics.menu.health.status", "§7Status: §f{value}", "value" to health.status))
+                health.message?.let { message ->
+                    add(text(player, "diagnostics.menu.health.message", "§7Message:"))
+                    addAll(wrap("§f", message))
+                }
+                add(
+                    text(
+                        player,
+                        "diagnostics.menu.health.failures",
+                        "§7Consecutive failures: §f{value}",
+                        "value" to health.consecutiveFailures
+                    )
+                )
+                add(
+                    text(
+                        player,
+                        "diagnostics.menu.health.active_incidents",
+                        "§7Active incidents: §f{value}",
+                        "value" to health.activeIncidents
+                    )
+                )
+                health.lastError?.let { error ->
+                    add(text(player, "diagnostics.menu.health.last_error", "§7Last error:"))
+                    addAll(wrap("§c", error))
+                }
+                add(
+                    text(
+                        player,
+                        "diagnostics.menu.health.last_check",
+                        "§7Last check: §f{value}",
+                        "value" to timeFormat.format(Instant.ofEpochMilli(health.lastCheckedAt))
+                    )
+                )
                 add("")
-                add("§eClick to view related incidents.")
+                add(
+                    text(
+                        player,
+                        "diagnostics.menu.health.click",
+                        "§eClick to view related incidents."
+                    )
+                )
             }
             identifier?.let { meta.persistentDataContainer.set(key, PersistentDataType.STRING, it) }
             meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
@@ -222,73 +446,334 @@ class DiagnosticsMenu(
 
     private fun overviewItem(player: Player): ItemStack {
         val stats = service.statistics()
-        return simpleItem(
-            player,
-            if (stats.criticalIncidents > 0) Material.REDSTONE_BLOCK
-            else if (stats.errorIncidents > 0) Material.ORANGE_DYE
-            else if (stats.warningIncidents > 0) Material.YELLOW_DYE
-            else Material.EMERALD,
-            "diagnostics.menu.overview.name",
-            "Overview",
-            listOf(
-                "§7Server: §f${service.serverInfo().name}",
-                "§7Environment: §f${service.serverInfo().environment}",
-                "§7Open incidents: §f${stats.openIncidents}/${stats.totalIncidents}",
-                "§7Critical: §c${stats.criticalIncidents} §7Errors: §6${stats.errorIncidents} §7Warnings: §e${stats.warningIncidents}",
-                "§7Degraded modules: §f${stats.degradedModules}",
-                "§7Unavailable services: §f${stats.unavailableServices}",
-                "§7Discord pending: §f${stats.pendingNotifications} §7dropped: §f${stats.droppedNotifications}"
+        val server = service.serverInfo()
+        val material = when {
+            stats.criticalIncidents > 0 -> Material.REDSTONE_BLOCK
+            stats.errorIncidents > 0 -> Material.ORANGE_DYE
+            stats.warningIncidents > 0 || stats.degradedModules > 0 -> Material.YELLOW_DYE
+            else -> Material.EMERALD
+        }
+        val lore = buildList {
+            add(text(player, "diagnostics.menu.overview.summary", "§7Incident center, health and alerts."))
+            add("")
+            add(text(player, "diagnostics.menu.overview.server", "§7Server: §f{value}", "value" to server.name))
+            add(
+                text(
+                    player,
+                    "diagnostics.menu.overview.environment",
+                    "§7Environment: §f{value}",
+                    "value" to server.environment
+                )
             )
-        )
+            server.region?.let {
+                add(text(player, "diagnostics.menu.overview.region", "§7Region: §f{value}", "value" to it))
+            }
+            server.network?.let {
+                add(text(player, "diagnostics.menu.overview.network", "§7Network: §f{value}", "value" to it))
+            }
+            server.instanceId?.let {
+                add(text(player, "diagnostics.menu.overview.instance", "§7Instance: §f{value}", "value" to it))
+            }
+            add("")
+            add(
+                text(
+                    player,
+                    "diagnostics.menu.overview.incidents",
+                    "§7Incidents: §f{open} open §7/ §f{total} total",
+                    "open" to stats.openIncidents,
+                    "total" to stats.totalIncidents
+                )
+            )
+            add(
+                text(
+                    player,
+                    "diagnostics.menu.overview.severities",
+                    "§cCritical: {critical} §6Errors: {error} §eWarnings: {warning}",
+                    "critical" to stats.criticalIncidents,
+                    "error" to stats.errorIncidents,
+                    "warning" to stats.warningIncidents
+                )
+            )
+            add(
+                text(
+                    player,
+                    "diagnostics.menu.overview.degraded_modules",
+                    "§7Degraded modules: §f{value}",
+                    "value" to stats.degradedModules
+                )
+            )
+            add(
+                text(
+                    player,
+                    "diagnostics.menu.overview.unavailable_services",
+                    "§7Unavailable services: §f{value}",
+                    "value" to stats.unavailableServices
+                )
+            )
+            add(
+                text(
+                    player,
+                    "diagnostics.menu.overview.notifications",
+                    "§7Notifications pending: §f{pending} §7dropped: §f{dropped}",
+                    "pending" to stats.pendingNotifications,
+                    "dropped" to stats.droppedNotifications
+                )
+            )
+        }
+        return item(material, text(player, "diagnostics.menu.overview.name", "Overview"), lore)
     }
 
-    private fun healthButton(player: Player, target: Mode): ItemStack {
+    private fun tabItem(player: Player, target: Mode): ItemStack {
         val stats = service.statistics()
-        val name = if (target == Mode.MODULES) "Module health" else "Service health"
-        return simpleItem(
-            player,
-            if (target == Mode.MODULES) Material.GRASS_BLOCK else Material.BEACON,
-            if (target == Mode.MODULES) "diagnostics.menu.modules.name" else "diagnostics.menu.services.name",
-            name,
-            listOf(
-                "§7Click to open $name.",
-                if (target == Mode.MODULES) "§7Tracked: §f${service.moduleHealth().size} §7degraded: §f${stats.degradedModules}"
-                else "§7Tracked: §f${service.serviceHealth().size} §7unavailable: §f${stats.unavailableServices}"
+        val active = currentMode == target
+        val material = when (target) {
+            Mode.INCIDENTS -> when {
+                stats.criticalIncidents > 0 -> Material.REDSTONE_BLOCK
+                stats.errorIncidents > 0 -> Material.ORANGE_DYE
+                stats.warningIncidents > 0 -> Material.YELLOW_DYE
+                else -> Material.REDSTONE_TORCH
+            }
+            Mode.MODULES -> Material.GRASS_BLOCK
+            Mode.SERVICES -> Material.BEACON
+        }
+        val fallbackName = when (target) {
+            Mode.INCIDENTS -> "Incidents"
+            Mode.MODULES -> "Module health"
+            Mode.SERVICES -> "Service health"
+        }
+        val nameKey = when (target) {
+            Mode.INCIDENTS -> "diagnostics.menu.tabs.incidents.name"
+            Mode.MODULES -> "diagnostics.menu.tabs.modules.name"
+            Mode.SERVICES -> "diagnostics.menu.tabs.services.name"
+        }
+        val lore = buildList {
+            when (target) {
+                Mode.INCIDENTS -> add(
+                    text(
+                        player,
+                        "diagnostics.menu.tabs.incidents.count",
+                        "§7Open: §f{open} §8/ §f{total} §7total",
+                        "open" to stats.openIncidents,
+                        "total" to stats.totalIncidents
+                    )
+                )
+                Mode.MODULES -> add(
+                    text(
+                        player,
+                        "diagnostics.menu.tabs.modules.count",
+                        "§7Tracked: §f{count} §7degraded: §f{degraded}",
+                        "count" to service.moduleHealth().size,
+                        "degraded" to stats.degradedModules
+                    )
+                )
+                Mode.SERVICES -> add(
+                    text(
+                        player,
+                        "diagnostics.menu.tabs.services.count",
+                        "§7Tracked: §f{count} §7unavailable: §f{unavailable}",
+                        "count" to service.serviceHealth().size,
+                        "unavailable" to stats.unavailableServices
+                    )
+                )
+            }
+            add("")
+            add(
+                if (active) {
+                    text(player, "diagnostics.menu.tabs.active", "§aCurrently selected")
+                } else {
+                    text(player, "diagnostics.menu.tabs.select", "§eClick to open this view.")
+                }
             )
+        }
+        return item(material, text(player, nameKey, fallbackName), lore, glowing = active)
+    }
+
+    private fun severityFilterItem(player: Player): ItemStack {
+        val label = currentSeverity?.name ?: text(player, "diagnostics.menu.filter_severity.all", "ALL")
+        val glow = currentSeverity != null && currentMode == Mode.INCIDENTS
+        val material = when (currentSeverity) {
+            null -> Material.HOPPER
+            DiagnosticSeverity.CRITICAL -> Material.REDSTONE_BLOCK
+            DiagnosticSeverity.ERROR -> Material.ORANGE_DYE
+            DiagnosticSeverity.WARNING -> Material.YELLOW_DYE
+            DiagnosticSeverity.INFO -> Material.LIGHT_BLUE_DYE
+            DiagnosticSeverity.DEBUG -> Material.GRAY_DYE
+        }
+        return item(
+            material,
+            text(
+                player,
+                "diagnostics.menu.filter_severity.value_name",
+                "§fSeverity: {value}",
+                "value" to label
+            ),
+            listOf(
+                text(
+                    player,
+                    "diagnostics.menu.filter_severity.current",
+                    "§7Current: §f{value}",
+                    "value" to label
+                ),
+                text(player, "diagnostics.menu.filter_severity.hint", "§eClick to cycle severity filters.")
+            ),
+            glowing = glow
         )
     }
 
-    private fun filterItem(player: Player): ItemStack = simpleItem(
-        player,
-        Material.HOPPER,
-        "diagnostics.menu.filter_severity.name",
-        "Severity filter: ${severity?.name ?: "ALL"}",
-        listOf("§7Click to cycle severity filters.", "§7Current: §f${severity?.name ?: "ALL"}")
-    )
+    private fun statusFilterItem(player: Player): ItemStack {
+        val label = currentStatus?.name ?: text(player, "diagnostics.menu.filter_status.all", "ALL")
+        val glow = currentStatus != null && currentMode == Mode.INCIDENTS
+        val material = when (currentStatus) {
+            null -> Material.HOPPER
+            DiagnosticStatus.OPEN -> Material.RED_DYE
+            DiagnosticStatus.ACKNOWLEDGED -> Material.YELLOW_DYE
+            DiagnosticStatus.INVESTIGATING -> Material.SPYGLASS
+            DiagnosticStatus.RESOLVED -> Material.LIME_DYE
+            DiagnosticStatus.SUPPRESSED -> Material.GRAY_DYE
+        }
+        return item(
+            material,
+            text(
+                player,
+                "diagnostics.menu.filter_status.value_name",
+                "§fStatus: {value}",
+                "value" to label
+            ),
+            listOf(
+                text(
+                    player,
+                    "diagnostics.menu.filter_status.current",
+                    "§7Current: §f{value}",
+                    "value" to label
+                ),
+                text(player, "diagnostics.menu.filter_status.hint", "§eClick to cycle status filters.")
+            ),
+            glowing = glow
+        )
+    }
 
-    private fun statusFilterItem(player: Player): ItemStack = simpleItem(
-        player,
-        Material.HOPPER,
-        "diagnostics.menu.filter_status.name",
-        "Status filter: ${status?.name ?: "ALL"}",
-        listOf("§7Click to cycle status filters.", "§7Current: §f${status?.name ?: "ALL"}")
-    )
+    private fun clearFiltersItem(player: Player): ItemStack {
+        if (!hasActiveFilters()) {
+            return item(
+                Material.GRAY_DYE,
+                text(player, "diagnostics.menu.filters_clear.none", "§fNo filters"),
+                listOf(text(player, "diagnostics.menu.filters_clear.none_lore", "§7No filter is active."))
+            )
+        }
+        val lore = buildList {
+            currentSeverity?.let {
+                add(
+                    text(
+                        player,
+                        "diagnostics.menu.filters_clear.severity",
+                        "§7Severity: §f{value}",
+                        "value" to it.name
+                    )
+                )
+            }
+            currentStatus?.let {
+                add(
+                    text(
+                        player,
+                        "diagnostics.menu.filters_clear.status",
+                        "§7Status: §f{value}",
+                        "value" to it.name
+                    )
+                )
+            }
+            currentModuleFilter?.let {
+                add(
+                    text(
+                        player,
+                        "diagnostics.menu.filters_clear.module",
+                        "§7Module: §f{value}",
+                        "value" to it
+                    )
+                )
+            }
+            currentServiceFilter?.let {
+                add(
+                    text(
+                        player,
+                        "diagnostics.menu.filters_clear.service",
+                        "§7Service: §f{value}",
+                        "value" to it
+                    )
+                )
+            }
+            add("")
+            add(text(player, "diagnostics.menu.filters_clear.hint", "§eClick to clear all filters."))
+        }
+        return item(
+            Material.BARRIER,
+            text(player, "diagnostics.menu.filters_clear.name", "§fClear filters"),
+            lore
+        )
+    }
 
     private fun discordItem(player: Player): ItemStack {
         val statuses = service.discordStatus()
-        return simpleItem(
-            player,
-            if (service.isDiscordEnabled()) Material.ENDER_EYE else Material.ENDER_PEARL,
-            "diagnostics.menu.discord.name",
-            "Discord notifications",
-            buildList {
-                add("§7Enabled: §f${service.isDiscordEnabled()}")
-                if (statuses.isEmpty()) add("§7No destinations configured.")
-                statuses.forEach { (id, state) -> add("§7- §f$id§7: §e$state") }
-                add("§7Sent: §f${service.notificationsSent()} §7Failed: §f${service.notificationsFailed()}")
+        val enabled = service.isDiscordEnabled()
+        val lore = buildList {
+            add(
+                text(
+                    player,
+                    "diagnostics.menu.discord.enabled",
+                    "§7Enabled: §f{value}",
+                    "value" to enabled
+                )
+            )
+            if (statuses.isEmpty()) {
+                add(text(player, "diagnostics.menu.discord.none", "§7No destinations configured."))
+            } else {
+                statuses.forEach { (id, state) ->
+                    add(
+                        text(
+                            player,
+                            "diagnostics.menu.discord.destination",
+                            "§7- §f{id}§7: §e{state}",
+                            "id" to id,
+                            "state" to state
+                        )
+                    )
+                }
             }
+            add("")
+            add(
+                text(
+                    player,
+                    "diagnostics.menu.discord.metrics",
+                    "§7Sent: §f{sent} §7Failed: §f{failed} §7Pending: §f{pending} §7Dropped: §f{dropped}",
+                    "sent" to service.notificationsSent(),
+                    "failed" to service.notificationsFailed(),
+                    "pending" to service.notificationsPending(),
+                    "dropped" to service.notificationsDropped()
+                )
+            )
+            service.lastDiscordError()?.let { error ->
+                add(text(player, "diagnostics.menu.discord.last_error", "§cLast error:"))
+                addAll(wrap("§c", error))
+            }
+        }
+        return item(
+            if (enabled) Material.ENDER_EYE else Material.ENDER_PEARL,
+            text(player, "diagnostics.menu.discord.name", "Discord notifications"),
+            lore
         )
     }
+
+    private fun emptyStateItem(
+        player: Player,
+        key: String,
+        fallbackName: String,
+        fallbackLore: String
+    ): ItemStack = simpleItem(
+        player,
+        Material.LIME_DYE,
+        "$key.name",
+        fallbackName,
+        listOf(text(player, "$key.lore", fallbackLore))
+    )
 
     private fun simpleItem(
         player: Player,
@@ -296,13 +781,20 @@ class DiagnosticsMenu(
         key: String,
         fallbackName: String,
         lore: List<String>
-    ): ItemStack = ItemStack(material).apply {
-        val meta = itemMeta ?: return@apply
-        meta.setDisplayName("§f${text(player, key, fallbackName)}")
-        meta.lore = lore
-        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
-        itemMeta = meta
-    }
+    ): ItemStack = item(material, text(player, key, fallbackName), lore)
+
+    private fun item(material: Material, name: String, lore: List<String>, glowing: Boolean = false): ItemStack =
+        ItemStack(material).apply {
+            val meta = itemMeta ?: return@apply
+            meta.setDisplayName(name)
+            meta.lore = lore
+            if (glowing) {
+                meta.addEnchant(Enchantment.UNBREAKING, 1, true)
+                meta.addItemFlags(ItemFlag.HIDE_ENCHANTS)
+            }
+            meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
+            itemMeta = meta
+        }
 
     private fun materialFor(status: HealthStatus): Material = when (status) {
         HealthStatus.HEALTHY -> Material.LIME_DYE
@@ -314,8 +806,33 @@ class DiagnosticsMenu(
         else -> Material.WHITE_DYE
     }
 
-    private fun text(player: Player, key: String, fallback: String): String {
-        val value = messages.get(player, key)
-        return if (value.startsWith("§cMissing:")) fallback else value
+    private fun wrap(prefix: String, text: String, width: Int = 48): List<String> {
+        val normalized = text.replace('\n', ' ').trim()
+        if (normalized.isEmpty()) return listOf("$prefix-")
+        val lines = mutableListOf<String>()
+        val current = StringBuilder()
+        normalized.split(Regex("\\s+")).forEach { word ->
+            if (current.isNotEmpty() && current.length + 1 + word.length > width) {
+                lines += current.toString()
+                current.clear()
+            }
+            if (current.isNotEmpty()) current.append(' ')
+            current.append(word)
+        }
+        if (current.isNotEmpty()) lines += current.toString()
+        return lines.mapIndexed { index, line -> if (index == 0) "$prefix$line" else "§7  $line" }
+    }
+
+    private fun text(
+        player: Player,
+        key: String,
+        fallback: String,
+        vararg placeholders: Pair<String, Any>
+    ): String {
+        val value = messages.get(player, key, *placeholders)
+        if (!value.startsWith("§cMissing:")) return value
+        return placeholders.fold(fallback) { acc, (name, replacement) ->
+            acc.replace("{$name}", replacement.toString())
+        }
     }
 }

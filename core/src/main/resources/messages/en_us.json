@@ -771,16 +771,56 @@
       "module_incidents": "&7Active incidents: &f{count}",
       "module_last_error": "&7Last problem: &f{error}",
       "logs": {
-        "name": "&fLogs"
+        "name": "&fLogs & services",
+        "lore": "&7Open the log and service configuration."
       },
       "reload": {
         "name": "&fReload configuration"
       },
       "empty": {
-        "name": "&aNo issues"
+        "name": "&aNo issues",
+        "incidents": {
+          "name": "&aNo matching incidents",
+          "lore": "&7The engine has no incident for the selected filters."
+        },
+        "modules": {
+          "name": "&aNo module health data",
+          "lore": "&7No module health checks have been recorded."
+        },
+        "services": {
+          "name": "&aNo service health data",
+          "lore": "&7No service health reports have been recorded."
+        }
       },
       "overview": {
-        "name": "&fOverview"
+        "name": "&fOverview",
+        "summary": "&7Incident center, health and alerts.",
+        "server": "&7Server: &f{value}",
+        "environment": "&7Environment: &f{value}",
+        "region": "&7Region: &f{value}",
+        "network": "&7Network: &f{value}",
+        "instance": "&7Instance: &f{value}",
+        "incidents": "&7Incidents: &f{open} open &7/ &f{total} total",
+        "severities": "&cCritical: {critical} &6Errors: {error} &eWarnings: {warning}",
+        "degraded_modules": "&7Degraded modules: &f{value}",
+        "unavailable_services": "&7Unavailable services: &f{value}",
+        "notifications": "&7Notifications pending: &f{pending} &7dropped: &f{dropped}"
+      },
+      "tabs": {
+        "incidents": {
+          "name": "&fIncidents",
+          "count": "&7Open: &f{open} &8/ &f{total} &7total"
+        },
+        "modules": {
+          "name": "&fModule health",
+          "count": "&7Tracked: &f{count} &7degraded: &f{degraded}"
+        },
+        "services": {
+          "name": "&fService health",
+          "count": "&7Tracked: &f{count} &7unavailable: &f{unavailable}"
+        },
+        "active": "&aCurrently selected",
+        "select": "&eClick to open this view."
       },
       "modules": {
         "name": "&fModule health"
@@ -789,13 +829,67 @@
         "name": "&fService health"
       },
       "filter_severity": {
-        "name": "&fSeverity filter"
+        "name": "&fSeverity filter",
+        "all": "ALL",
+        "value_name": "&fSeverity: &r{value}",
+        "current": "&7Current: &f{value}",
+        "hint": "&eClick to cycle severity filters."
       },
       "filter_status": {
-        "name": "&fStatus filter"
+        "name": "&fStatus filter",
+        "all": "ALL",
+        "value_name": "&fStatus: &r{value}",
+        "current": "&7Current: &f{value}",
+        "hint": "&eClick to cycle status filters."
+      },
+      "filters_clear": {
+        "name": "&fClear filters",
+        "none": "&fNo filters",
+        "none_lore": "&7No filter is active.",
+        "hint": "&eClick to clear all filters.",
+        "severity": "&7Severity: &f{value}",
+        "status": "&7Status: &f{value}",
+        "module": "&7Module: &f{value}",
+        "service": "&7Service: &f{value}"
+      },
+      "toolbar": {
+        "config": {
+          "name": "&fDiagnostics settings",
+          "lore": "&7Capture, grouping, retention, health and notification settings.",
+          "secrets": "&8Secrets remain in diagnostics.yml/env."
+        },
+        "refresh": {
+          "name": "&fRefresh",
+          "lore": "&7Reload the data shown in this menu."
+        }
+      },
+      "incident": {
+        "status": "&7Status: &f{value}",
+        "module": "&7Module: &f{value}",
+        "service": "&7Service: &f{value}",
+        "source": "&7Source: &f{value}",
+        "exception": "&7Type: &f{value}",
+        "message_label": "&7Message:",
+        "occurrences": "&7Occurrences: &f{value}",
+        "last_seen": "&7Last seen: &f{value}",
+        "click": "&eClick to open details and actions."
+      },
+      "health": {
+        "status": "&7Status: &f{value}",
+        "message": "&7Message:",
+        "failures": "&7Consecutive failures: &f{value}",
+        "active_incidents": "&7Active incidents: &f{value}",
+        "last_error": "&7Last error:",
+        "last_check": "&7Last check: &f{value}",
+        "click": "&eClick to view related incidents."
       },
       "discord": {
-        "name": "&fDiscord notifications"
+        "name": "&fDiscord notifications",
+        "enabled": "&7Enabled: &f{value}",
+        "none": "&7No destinations configured.",
+        "destination": "&7- &f{id}&7: &e{state}",
+        "metrics": "&7Sent: &f{sent} &7Failed: &f{failed} &7Pending: &f{pending} &7Dropped: &f{dropped}",
+        "last_error": "&cLast error:"
       }
     },
     "detail": {
