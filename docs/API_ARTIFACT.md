@@ -4,19 +4,20 @@ New external modules compile against the standalone API contract. The implementa
 and native services stay in the Core and are provided by the Paper server at runtime.
 
 ```text
-net.lazz:lazzengine-api:2.0.0-rc.4
+net.lazz:lazzengine-api:2.0.0-rc.5
 Repository: https://maven.pkg.github.com/lazzsch/LazzEngine
-Release:    https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.4
+Release:    https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.5
 ```
 
-This RC4 version is published to GitHub Packages (pre-release). The publication contains
-the API binary, sources, Javadoc archive, POM, Maven metadata and Gradle module metadata.
-It is built from `:api`; `core-lib.jar`, `net.lazz.core.*`, and APIs owned by external
-modules are not included. Paper API is a `compileOnly` dependency, so consumers should
-also declare Paper as `compileOnly` for Paper types.
+This RC.5 version is the current API artifact version for GitHub Packages publication
+(pre-release). The publication contains the API binary, sources, Javadoc archive, POM,
+Maven metadata and Gradle module metadata. It is built from `:api`; `core-lib.jar`,
+`net.lazz.core.*`, and APIs owned by external modules are not included. Paper API is a
+`compileOnly` dependency, so consumers should also declare Paper as `compileOnly` for
+Paper types.
 
-Current published API checksum (SHA-256):
-`9faf885e9fe598fc530056260efdcec75988057d8c0c1f15891aa039c681c8e5`.
+Current API build checksum (SHA-256):
+`64a8d6d30c8f718829d116c83e2c63ede0b17f14e504698680ad58f8ce0725c8`.
 
 ## Gradle Kotlin DSL consumer
 
@@ -58,7 +59,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.4")
+    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.5")
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
 }
@@ -94,6 +95,15 @@ RC.4 adds `net.lazz.api.diagnostics`:
 Modules reach the module-scoped instance through `context.diagnostics`; no Core class is
 needed. See [DIAGNOSTICS_API.md](DIAGNOSTICS_API.md). The API remains additive: an RC.3
 consumer compiled against `lazzengine-api:2.0.0-rc.3` loads on RC.4 without recompilation.
+
+## Module menu buttons
+
+RC.5 adds `net.lazz.api.module.ModuleMenuButton` and
+`ModuleContext.registerMenuButton(button)`. A module can register a custom button for
+its own page in `/lm`; clicks can open the module's own menu (for example `/vh`). The
+button is rendered on the server thread with the module's public `ModuleContext` and is
+removed automatically on disable/unload. Legacy `core-lib.jar` registrations remain
+supported. See [MODULE_DEVELOPMENT.md](MODULE_DEVELOPMENT.md#42-module-detail-menu-buttons).
 
 ## Local checks
 

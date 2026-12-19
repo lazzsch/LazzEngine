@@ -1,6 +1,6 @@
 # Diagnostics API
 
-Public package: `net.lazz.api.diagnostics` in `net.lazz:lazzengine-api:2.0.0-rc.4`.
+Public package: `net.lazz.api.diagnostics` in `net.lazz:lazzengine-api:2.0.0-rc.5`.
 Obtain the module-scoped instance from `context.diagnostics`. It automatically attributes
 reports to the owning module and removes health checks on unload. Global access is also
 possible through `engine.requireService(DiagnosticsApi::class)` for administrative code;

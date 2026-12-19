@@ -24,17 +24,17 @@ Do not confuse the downloadable release assets:
 
 | Artifact | Purpose | Install on server? |
 |---|---|---|
-| `LazzEngine-2.0.0-rc.4.jar` | Executable Core plugin | **Yes** — place in `plugins/` |
-| `lazzengine-api-2.0.0-rc.4.jar` | Public module API binary | No — use as `compileOnly` in module projects |
-| `lazzengine-api-2.0.0-rc.4-sources.jar` | API sources | No — IDE/reference |
-| `lazzengine-api-2.0.0-rc.4-javadoc.jar` | API Javadoc | No — documentation |
+| `LazzEngine-2.0.0-rc.5.jar` | Executable Core plugin | **Yes** — place in `plugins/` |
+| `lazzengine-api-2.0.0-rc.5.jar` | Public module API binary | No — use as `compileOnly` in module projects |
+| `lazzengine-api-2.0.0-rc.5-sources.jar` | API sources | No — IDE/reference |
+| `lazzengine-api-2.0.0-rc.5-javadoc.jar` | API Javadoc | No — documentation |
 | `libs/core-lib.jar` | Legacy compile artifact for old modules | No — only for legacy module compilation |
 
 Official release:
-https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.4
+https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.5
 
 The same API binary can be resolved through GitHub Packages:
-`net.lazz:lazzengine-api:2.0.0-rc.4` from
+`net.lazz:lazzengine-api:2.0.0-rc.5` from
 https://maven.pkg.github.com/lazzsch/LazzEngine. See [API Artifact](API_ARTIFACT.md).
 
 ## Install the Core
@@ -44,12 +44,12 @@ https://maven.pkg.github.com/lazzsch/LazzEngine. See [API Artifact](API_ARTIFACT
    outside `plugins/` (for example under `backups/`). Do not keep two LazzEngine jars in
    `plugins/` simultaneously.
 3. Remove older LazzEngine plugin jars from `plugins/` if upgrading.
-4. Copy `LazzEngine-2.0.0-rc.4.jar` into `plugins/`.
+4. Copy `LazzEngine-2.0.0-rc.5.jar` into `plugins/`.
 5. Start the server with Java 21.
 6. Check that the plugin enabled:
 
 ```text
-[LazzEngine] Enabling LazzEngine v2.0.0-rc.4
+[LazzEngine] Enabling LazzEngine v2.0.0-rc.5
 [LazzEngine] [Diagnostics] Started. Discord=false.
 [LazzEngine] [Core] LazzEngine started successfully.
 ```

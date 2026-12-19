@@ -4,7 +4,7 @@
 
 *Build powerful Minecraft modules with a shared runtime, reusable services, advanced administrative tools and native diagnostics.*
 
-[![Version](https://img.shields.io/badge/version-2.0.0--rc.4-orange)](https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.4)
+[![Version](https://img.shields.io/badge/version-2.0.0--rc.5-orange)](https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.5)
 [![Java](https://img.shields.io/badge/Java-21-blue)](https://adoptium.net/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.3.20-purple)](https://kotlinlang.org/)
 [![Gradle](https://img.shields.io/badge/Gradle-9.4.1-02303A)](https://gradle.org/)
@@ -12,10 +12,10 @@
 [![Paper](https://img.shields.io/badge/Paper-1.21.8%20%7C%201.21.10-white)](https://papermc.io/)
 [![Public API](https://img.shields.io/badge/API-net.lazz%3Alazzengine--api-blue)](docs/API_ARTIFACT.md)
 [![GitHub Packages](https://img.shields.io/badge/GitHub%20Packages-net.lazz-blueviolet)](https://github.com/lazzsch/LazzEngine/packages)
-[![Release](https://img.shields.io/github/v/release/lazzsch/LazzEngine?include_prereleases&label=release)](https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.4)
+[![Release](https://img.shields.io/github/v/release/lazzsch/LazzEngine?include_prereleases&label=release)](https://github.com/lazzsch/LazzEngine/releases/tag/v2.0.0-rc.5)
 [![Release workflow](https://github.com/lazzsch/LazzEngine/actions/workflows/release-engine.yml/badge.svg?branch=feature/lazzengine-v2)](https://github.com/lazzsch/LazzEngine/actions/workflows/release-engine.yml)
 [![Publish API](https://github.com/lazzsch/LazzEngine/actions/workflows/publish-api.yml/badge.svg?branch=feature/lazzengine-v2)](https://github.com/lazzsch/LazzEngine/actions/workflows/publish-api.yml)
-[![Tests](https://img.shields.io/badge/tests-114%20registered%20%7C%200%20failures-brightgreen)](docs/TEST_REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-116%20registered%20%7C%200%20failures-brightgreen)](docs/TEST_REPORT.md)
 [![Build](https://img.shields.io/badge/build-passing-brightgreen)](docs/BUILD_AND_RELEASE.md)
 
 **English** | [Português (Brasil)](README.pt-BR.md)
@@ -85,7 +85,7 @@ uses Paper's server lifecycle and APIs.
 ### Public API
 
 - Independent Gradle module `:api`, published as
-  `net.lazz:lazzengine-api:2.0.0-rc.4`.
+  `net.lazz:lazzengine-api:2.0.0-rc.5`.
 - Contracts for modules, commands, native services, SmartInventory and diagnostics.
 - No Core implementation classes in the public jar.
 - `compileOnly` consumption; the server supplies the implementation.
@@ -229,7 +229,7 @@ https://github.com/lazzsch/LazzEngine/releases
 Place the Core plugin jar in `plugins/`:
 
 ```text
-plugins/LazzEngine-2.0.0-rc.4.jar
+plugins/LazzEngine-2.0.0-rc.5.jar
 ```
 
 Start the server once. LazzEngine creates:
@@ -281,7 +281,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.4")
+    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.5")
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
 }
@@ -553,7 +553,7 @@ is preserved for the public API surface; see [Compatibility](docs/COMPATIBILITY.
 
 ## Testing and Benchmarks
 
-- **114 tests registered**, **110 executed** in the standard suite, **4 opt-in skipped**,
+- **116 tests registered**, **112 executed** in the standard suite, **4 opt-in skipped**,
   **0 failures**.
 - Opt-in load suite executed separately.
 - Paper 1.21.8 and 1.21.10 integration scenarios, Discord local HTTP mock, persistence,

@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.0.0-rc.5 - Public module menu button API
+
+### Added
+
+- Public `net.lazz.api.module.ModuleMenuButton` contract and
+  `ModuleContext.registerMenuButton(button)`, backed by the Core registry. Modules can
+  show a button on their own page in `/lm` and open their own menu from it.
+- `AbstractModule.registerMenuButton(button)` convenience method.
+- API bridge and lifecycle tracking: registrations are removed on disable/unload or via
+  the returned `AutoCloseable`, and open module menus refresh when buttons change.
+- Unit coverage for the API menu-button adapter, slot deduplication and removal.
+
+### Fixed
+
+- Legacy and API module buttons using slot `12` are rendered again in the module detail
+  menu; the built-in diagnostics action moved to slot `13`, and reserved slots are
+  filtered safely.
+
 ## v2.0.0-rc.4 - Native diagnostics, incident management and Discord alerts
 
 ### Added

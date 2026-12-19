@@ -8,7 +8,7 @@ versions are sourced from `core/version.txt`; the API module never has a separat
 `core/version.txt` contains:
 
 ```properties
-version=2.0.0-rc.4
+version=2.0.0-rc.5
 production=true
 ```
 
@@ -44,10 +44,10 @@ Use `./gradlew` on Linux/macOS or `.\gradlew.bat` on Windows.
 Key outputs:
 
 ```text
-core/build/libs/LazzEngine-2.0.0-rc.4.jar
+core/build/libs/LazzEngine-2.0.0-rc.5.jar
 libs/lazzengine-api.jar
-api/build/libs/api-2.0.0-rc.4-sources.jar
-api/build/libs/api-2.0.0-rc.4-javadoc.jar
+api/build/libs/api-2.0.0-rc.5-sources.jar
+api/build/libs/api-2.0.0-rc.5-javadoc.jar
 libs/core-lib.jar       # legacy
 ```
 
@@ -130,8 +130,8 @@ HTTP 429 while resolving Dokka's BOM; a rerun succeeded without code changes.
 4. Create and push an annotated tag:
 
 ```powershell
-git tag -a v2.0.0-rc.4 -m "LazzEngine 2.0.0-rc.4"
-git push origin v2.0.0-rc.4
+git tag -a v2.0.0-rc.5 -m "LazzEngine 2.0.0-rc.5"
+git push origin v2.0.0-rc.5
 ```
 
 5. Wait for both workflows to succeed.
@@ -146,7 +146,7 @@ repository `GITHUB_TOKEN` with `contents: read` / `packages: write`.
 External consumers resolve:
 
 ```kotlin
-compileOnly("net.lazz:lazzengine-api:2.0.0-rc.4")
+compileOnly("net.lazz:lazzengine-api:2.0.0-rc.5")
 ```
 
 via `https://maven.pkg.github.com/lazzsch/LazzEngine` with credentials having

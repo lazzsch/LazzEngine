@@ -1,6 +1,6 @@
 # Compatibility
 
-This page describes what has actually been tested for **LazzEngine 2.0.0-rc.4**. It is
+This page describes what has actually been tested for **LazzEngine 2.0.0-rc.5**. It is
 not a guarantee of compatibility with untested server implementations or future Minecraft
 versions.
 
@@ -12,7 +12,7 @@ versions.
 | Paper | 1.21.8 build 60 | **Tested** (boot, modules, API, hot reload) |
 | Paper | 1.21.10 build 130 | **Tested** (primary target; integration scenarios) |
 | Purpur | 1.21.10 | **Tested** for RC4 local homologation (boot, VoxyHolograms, diagnostics) |
-| LazzEngine API | `net.lazz:lazzengine-api:2.0.0-rc.4` | **Published / tested** |
+| LazzEngine API | `net.lazz:lazzengine-api:2.0.0-rc.5` | **Prepared / locally verified** |
 | Consumer compiled against RC3 | `lazzengine-api:2.0.0-rc.3` | **Tested on RC4 without recompilation** |
 | Kotlin | 2.3.20 | Build/test toolchain |
 | Gradle | 9.4.1 wrapper | Build/test toolchain |
@@ -25,8 +25,8 @@ PacketEvents); those plugins must themselves support the chosen Minecraft versio
 
 ## Release-candidate policy
 
-`2.0.0-rc.4` is a **pre-release**. It is tested for integration and local homologation,
-not declared stable. The repository version is `2.0.0-rc.4`; release-candidate tags use
+`2.0.0-rc.5` is a **pre-release**. It is tested for integration and local homologation,
+not declared stable. The repository version is `2.0.0-rc.5`; release-candidate tags use
 `v2.0.0-rc.N`. RC2 and RC3 artifacts/tags remain immutable and are not overwritten.
 
 The `production=true` flag in `core/version.txt` guards official Core packaging; it does
@@ -38,18 +38,20 @@ evidence.
 External modules should compile against the public API only:
 
 ```kotlin
-compileOnly("net.lazz:lazzengine-api:2.0.0-rc.4")
+compileOnly("net.lazz:lazzengine-api:2.0.0-rc.5")
 ```
 
 Public contracts are additive within the V2 RC line. Existing RC3 modules that do not use
-new RC4 members continue to compile and run. Legacy `core-lib.jar` modules still load, but
-new modules should not depend on Core internals.
+new RC4/RC5 members continue to compile and run. Legacy `core-lib.jar` modules still load,
+but new modules should not depend on Core internals.
 
 ## Binary compatibility
 
 - The published API jar contains only `net/lazz/api/*` classes.
 - RC4 added default/interface members in `ModuleContext`/`ModuleLogger` and new
   `net.lazz.api.diagnostics.*` types.
+- RC5 adds `net.lazz.api.module.ModuleMenuButton` and a default
+  `ModuleContext.registerMenuButton(...)` member; existing RC4 modules remain compatible.
 - A consumer compiled against `2.0.0-rc.3` was tested loading on the RC4 Core and executing
   a command without recompilation.
 - `SmartInventoryApi` (RC2) remains unchanged; `SmartInventoryAdvancedApi` was added as an
