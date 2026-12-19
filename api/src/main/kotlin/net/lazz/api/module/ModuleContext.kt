@@ -97,6 +97,15 @@ interface ModuleContext {
         provider: UserDataProviderApi<T>
     ): AutoCloseable
 
+    /**
+     * Registers a custom button in this module's detail menu (`/lm` -> module).
+     * The button is tracked as a module resource and removed on disable/unload.
+     * Calling [AutoCloseable.close] removes only this registration.
+     */
+    fun registerMenuButton(button: ModuleMenuButton): AutoCloseable {
+        throw UnsupportedOperationException("Module menu buttons require a Core that implements LazzEngine API 2.0.0-rc.5 or newer")
+    }
+
     /** Returns an unleased direct reference that must not be cached across provider reload. */
     fun <T : Any> requireService(key: ModuleApiKey<T>): T
 

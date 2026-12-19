@@ -175,6 +175,20 @@ class ModuleContext(
         registerPermissions(*permissions)
     }
 
+    override fun registerMenuButton(
+        button: net.lazz.api.module.ModuleMenuButton
+    ): AutoCloseable {
+        val manager = plugin.services.get<net.lazz.core.services.module.ModuleService>()
+        val adapter = net.lazz.core.api.ApiModuleMenuButtonAdapter(this, button)
+        manager.registerMenuButton(moduleId, adapter)
+
+        val registration = AutoCloseable {
+            manager.unregisterMenuButton(moduleId, adapter)
+        }
+        val resourceName = "menu-button:${button.javaClass.name}:${button.slot()}"
+        return trackResource(resourceName, registration)
+    }
+
     /**
      * A module can be disabled and enabled again without being unloaded. Closing the
      * resource registry is permanent, so enable creates a fresh one.

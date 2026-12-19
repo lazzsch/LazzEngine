@@ -3442,11 +3442,19 @@ class ModuleService(
         }
 
         ModuleMenuButtonRegistry.register(key, button)
+        SmartInventorySyncRegistry.refresh(plugin, "modules", "module:$key")
+    }
+
+    fun unregisterMenuButton(moduleId: String, button: ModuleMenuButton) {
+        val key = key(moduleId)
+        ModuleMenuButtonRegistry.unregister(key, button)
+        SmartInventorySyncRegistry.refresh(plugin, "modules", "module:$key")
     }
 
     fun unregisterMenuButtons(moduleId: String) {
         val key = key(moduleId)
         ModuleMenuButtonRegistry.unregisterAll(key)
+        SmartInventorySyncRegistry.refresh(plugin, "modules", "module:$key")
     }
 
     fun getCooldown(): CooldownManager {

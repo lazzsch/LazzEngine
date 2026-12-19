@@ -27,6 +27,10 @@ abstract class AbstractModule(
         context.registerPermission(*permissions)
     }
 
+    fun registerMenuButton(button: ModuleMenuButton): AutoCloseable {
+        return context.registerMenuButton(button)
+    }
+
     fun registerListeners(vararg listeners: Listener) {
         val manager = plugin.server.pluginManager
 

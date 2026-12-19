@@ -24,7 +24,7 @@ New modules use the independent public artifact:
 
 ```kotlin
 dependencies {
-    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.4")
+    compileOnly("net.lazz:lazzengine-api:2.0.0-rc.5")
     compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     implementation(kotlin("stdlib"))
 }
@@ -142,6 +142,52 @@ try {
 Do not both log a throwable and report the same failure unless the messages intentionally
 represent different incidents; the engine groups duplicates, but manual double reports
 still increment occurrences.
+
+## 4.2 Module detail menu buttons
+
+Modules can add a button to their own page in the Core module menu (`/lm` -> module)
+through `context.registerMenuButton(...)`:
+
+```kotlin
+import net.lazz.api.module.ModuleMenuButton
+
+class HologramMenuButton : ModuleMenuButton {
+
+    override fun slot(): Int = 12
+
+    override fun item(player: Player, moduleId: String, context: ModuleContext): ItemStack =
+        ItemStack(Material.END_CRYSTAL).apply {
+            val meta = itemMeta ?: return@apply
+            meta.setDisplayName("§bHologramas")
+            meta.lore = listOf("§7Abra a configuração do módulo.")
+            itemMeta = meta
+        }
+
+    override fun click(
+        player: Player,
+        moduleId: String,
+        context: ModuleContext,
+        click: ClickType
+    ) {
+        player.performCommand("vh")
+    }
+}
+
+override fun onEnable() {
+    context.registerMenuButton(HologramMenuButton())
+}
+```
+
+The returned `AutoCloseable` removes only that registration. Registrations are also tied
+to the module generation and are removed automatically when the module is disabled or
+unloaded. The callbacks run on the server thread and receive the module's public
+`ModuleContext`, so no Core implementation class is required. Inside an `AbstractModule`,
+`registerMenuButton(button)` is also available as a shortcut.
+
+Built-in module page actions occupy slots `11` (info), `13` (diagnostics), `14`
+(enable/disable) and `15` (reload). Slot `12` is available for a module button; collisions
+with built-in and SmartInventory reserved slots are ignored. Buttons remain available to
+legacy modules compiled against `core-lib.jar` (`ModuleService.registerMenuButton`).
 
 Constructor injection supports:
 

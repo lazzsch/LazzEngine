@@ -41,7 +41,7 @@ generation lease, or `Provider<T>` for lazy injection. Do not close native servi
 | Service | Interface(s) | Implemented by | Docs |
 |---|---|---|---|
 | Engine | `LazzEngine`, `ModuleManager` | Core | this page |
-| Module | `ModuleContext`, `Module`, `AbstractModule`, `ModuleLogger`, `ServiceLeaseInfo` | Core + API base | [Module Development](MODULE_DEVELOPMENT.md) |
+| Module | `ModuleContext`, `Module`, `AbstractModule`, `ModuleLogger`, `ModuleMenuButton`, `ServiceLeaseInfo` | Core + API base | [Module Development](MODULE_DEVELOPMENT.md) |
 | Diagnostics | `DiagnosticsApi`, `DiagnosticSnapshot`, `HealthSnapshot`, `DiagnosticEvent`, `DiagnosticStatistics`, `HealthCheck`, `HealthCheckResult`, enums | `DiagnosticsService` | [Diagnostics API](DIAGNOSTICS_API.md) |
 | SmartInventory | `SmartInventoryServiceApi`, `SmartInventoryApi`, `SmartInventoryAdvancedApi`, `SmartInventorySessionApi`, `SmartInventoryEntry`, `SmartInventorySlotApi` | `SmartInventoryService` | [SmartInventory](SMART_INVENTORY.md) |
 | File | `FileServiceApi`, `FileObjectApi` | `FileService` | [File API](FILE_API.md) |
@@ -78,7 +78,12 @@ and `healthReport()`. `dataDirectory` is the Core data folder (normally
 
 `ModuleContext` is the per-module API: `engine`, `moduleId`, `logger`, `diagnostics`,
 `commands`, service lookup/leases, `createSmartInventory`, `registerUserDataProvider`,
-`trackResource` and `registerPermission`.
+`registerMenuButton`, `trackResource` and `registerPermission`.
+
+`registerMenuButton(ModuleMenuButton)` adds a custom button to the module's detail page
+in `/lm`. The callback receives the module's `ModuleContext`, runs on the server thread,
+and is removed automatically on disable/unload (or through the returned `AutoCloseable`).
+See [Module Development](MODULE_DEVELOPMENT.md#42-module-detail-menu-buttons).
 
 `AbstractModule` adds `registerCommands`, `registerPermissions`, `registerListeners`,
 `trackTask`, `trackExecutor` and `trackResource`. See

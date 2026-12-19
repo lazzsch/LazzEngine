@@ -300,7 +300,7 @@ class ModuleDetailMenu(
             return createItem(Material.COMPASS, "§bModule diagnostics", lore)
         }
 
-        menu.setCustomItem(12, buildDiagnosticsItem()) { click ->
+        menu.setCustomItem(13, buildDiagnosticsItem()) { click ->
             if (!ModulePermissions.allows(player, ModulePermissions.INFO)) {
                 player.sendMessage(
                     messages.get(
@@ -323,7 +323,8 @@ class ModuleDetailMenu(
                 .forEach { player.sendMessage(it) }
         }
 
-        val reservedSlots = setOf(11, 12, 14, 15)
+        val builtInSlots = setOf(11, 13, 14, 15)
+        val reservedSlots = builtInSlots + menu.reservedSlots()
         val trackedButtonSlots = mutableSetOf<Int>()
 
         fun renderRegisteredButtons() {
@@ -363,7 +364,7 @@ class ModuleDetailMenu(
 
         fun renderMenu() {
             menu.updateItem(11, buildInfoItem())
-            menu.updateItem(12, buildDiagnosticsItem())
+            menu.updateItem(13, buildDiagnosticsItem())
             menu.updateItem(14, buildToggleItem())
             menu.updateItem(15, buildReloadItem())
             renderRegisteredButtons()
